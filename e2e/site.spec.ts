@@ -1,0 +1,200 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const jsonLd = async (page: Page, type: string) => {
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+  return blocks.map((b) => JSON.parse(b)).find((d) => d["@type"] === type);
+};
+
+test.describe("catalogue", () => {
+  test("home shows categories, featured products, no prices", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Laptops/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Popular products" })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/\bRs\.?\s?\d|PKR\s?\d/);
+    expect(await jsonLd(page, "WebSite")).toBeTruthy();
+    expect(await jsonLd(page, "Organization")).toBeTruthy();
+  });
+
+  test("multi-word search finds product, nonsense shows empty state", async ({ page }) => {
+    await page.goto("/products?q=dell%205440");
+    await expect(page.getByText(/^\d+ products? for/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Dell Latitude 5440" }).first()).toBeVisible();
+
+    await page.goto("/products?q=zzqqxx");
+    await expect(page.getByText("No products found.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Request a quote" })).toBeVisible();
+  });
+
+  test("LIKE wildcards in search are stripped, not match-all errors", async ({ page }) => {
+    const res = await page.goto("/products?q=%25");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByText(/^\d+ products/)).toBeVisible();
+  });
+
+  test("category landing + brand filter auto-submits", async ({ page }) => {
+    await page.goto("/category/networking");
+    await expect(page).toHaveTitle(/Networking Supplier in Pakistan/);
+    await expect(page.getByText(/^\d+ products?$/)).toBeVisible();
+    await page.getByRole("combobox", { name: "Brand" }).click();
+    await page.getByRole("option", { name: "D-Link", exact: true }).click();
+    await expect(page).toHaveURL(/\/category\/networking\?.*brand=d-link/);
+    await expect(page.getByText(/^\d+ products?$/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "D-Link DGS-1016D" })).toBeVisible();
+  });
+
+  test("bad page param falls back to page 1", async ({ page }) => {
+    const res = await page.goto("/products?page=-5");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByText(/^\d+ products$/)).toBeVisible();
+  });
+
+  test("product page SEO: title, canonical, Product + Breadcrumb JSON-LD", async ({ page }) => {
+    await page.goto("/products/tp-link-jetstream-tl-sg3428-network-switch");
+    await expect(page).toHaveTitle(/TP-Link JetStream TL-SG3428 .*Price in Pakistan/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/products\/tp-link-jetstream-tl-sg3428-network-switch$/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /latest .* price/);
+    const product = await jsonLd(page, "Product");
+    expect(product).toMatchObject({ name: "TP-Link JetStream TL-SG3428", brand: { name: "TP-Link" }, sku: "TL-SG3428" });
+    expect(product.image.length).toBeGreaterThan(0);
+    expect(product.offers).toBeUndefined();
+    expect((await jsonLd(page, "BreadcrumbList")).itemListElement).toHaveLength(4);
+    await expect(page.getByRole("rowheader", { name: "Switch type" })).toBeVisible();
+  });
+
+  test("unknown product returns 404 page", async ({ page }) => {
+    const res = await page.goto("/products/does-not-exist");
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+
+  test("unknown category shows not-found and is noindex", async ({ page }) => {
+    // listing routes stream (search params), so first hit may be 200 + noindex; later hits are a cached 404
+    await page.goto("/category/nope");
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    expect(await page.locator('meta[name="robots"][content*="noindex"]').count()).toBeGreaterThan(0);
+    await expect(page.locator('meta[name="robots"][content*="index, follow"]')).toHaveCount(0);
+  });
+
+  test("sitemap + robots", async ({ request }) => {
+    const sm = await (await request.get("/sitemap.xml")).text();
+    expect(sm).toContain("/products/dell-latitude-5440-i5-1345u-16gb-512gb-ssd");
+    expect(sm).toContain("/category/networking");
+    expect(sm).toContain("/brands/tp-link");
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toMatch(/Sitemap: .*\/sitemap.xml/);
+  });
+
+  test("revalidate endpoint rejects missing/wrong secret", async ({ request }) => {
+    expect((await request.post("/api/revalidate")).status()).toBe(401);
+    expect((await request.post("/api/revalidate", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
+  });
+});
+
+test.describe("price request -> WhatsApp", () => {
+  test.beforeEach(async ({ page }) => {
+    // never actually leave to wa.me
+    await page.route("https://wa.me/**", (r) => r.fulfill({ contentType: "text/html", body: "<h1>wa stub</h1>" }));
+  });
+
+  const openDialog = async (page: Page) => {
+    await page.goto("/products/dell-latitude-5440-i5-1345u-16gb-512gb-ssd");
+    await page.getByRole("button", { name: "Get Latest Price & Discount" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return dialog;
+  };
+  const submit = (scope: Page | ReturnType<Page["getByRole"]>) =>
+    scope.getByRole("button", { name: "Get price on WhatsApp" }).click();
+
+  test("valid submission redirects to WhatsApp with full details", async ({ page }) => {
+    const dialog = await openDialog(page);
+    await expect(dialog.getByLabel("Your name")).toBeFocused();
+    await dialog.getByLabel("Your name").fill("Ali Khan");
+    await dialog.getByLabel("Phone / WhatsApp number").fill("0300 1234567");
+    await dialog.getByLabel("Quantity").fill("10");
+    await dialog.getByLabel("Details (optional)").fill("Deliver to Karachi");
+    await submit(dialog);
+
+    await page.waitForURL(/wa\.me/);
+    const url = new URL(page.url());
+    expect(url.pathname).toBe(`/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "923271488331"}`);
+    const text = url.searchParams.get("text")!;
+    for (const s of ["Dell Latitude 5440", "Quantity: 10", "Name: Ali Khan", "Phone: 03001234567", "Deliver to Karachi", "/products/dell-latitude-5440-i5-1345u-16gb-512gb-ssd"])
+      expect(text).toContain(s);
+  });
+
+  test("native validation blocks empty submit", async ({ page }) => {
+    const dialog = await openDialog(page);
+    await submit(dialog);
+    await expect(dialog).toBeVisible();
+    expect(await dialog.getByLabel("Your name").evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
+    expect(page.url()).not.toContain("wa.me");
+  });
+
+  test("server validation errors render and keep typed values", async ({ page }) => {
+    const dialog = await openDialog(page);
+    await dialog.locator("form:has(input[name=phone])").evaluate((f: HTMLFormElement) => (f.noValidate = true));
+    await dialog.getByLabel("Your name").fill("Ali");
+    await dialog.getByLabel("Phone / WhatsApp number").fill("123");
+    await dialog.getByLabel("Quantity").fill("0");
+    await submit(dialog);
+    await expect(dialog.getByText("Enter a valid phone number")).toBeVisible();
+    await expect(dialog.getByText("Quantity must be a whole number")).toBeVisible();
+    await expect(dialog.getByLabel("Your name")).toHaveValue("Ali");
+    expect(page.url()).not.toContain("wa.me");
+  });
+
+  test("Escape closes the dialog", async ({ page }) => {
+    const dialog = await openDialog(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  test("remembers name/phone for next enquiry", async ({ page }) => {
+    const dialog = await openDialog(page);
+    await dialog.getByLabel("Your name").fill("Sara");
+    await dialog.getByLabel("Phone / WhatsApp number").fill("+92 321 7654321");
+    await submit(dialog);
+    await page.waitForURL(/wa\.me/);
+    const again = await openDialog(page);
+    await expect(again.getByLabel("Your name")).toHaveValue("Sara");
+  });
+
+  test("Get Price on a product card carries that product", async ({ page }) => {
+    await page.goto("/category/networking");
+    const card = page.locator("article", { hasText: "TP-Link TL-SG1016D" });
+    await card.getByRole("button", { name: "Get Price" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("SKU: TL-SG1016D")).toBeVisible();
+    await dialog.getByLabel("Your name").fill("Bilal");
+    await dialog.getByLabel("Phone / WhatsApp number").fill("03111234567");
+    await submit(dialog);
+    await page.waitForURL(/wa\.me/);
+    expect(new URL(page.url()).searchParams.get("text")).toContain("TP-Link TL-SG1016D");
+  });
+
+  test("honeypot submission does not carry details", async ({ page }) => {
+    const dialog = await openDialog(page);
+    await dialog.locator("input[name=website]").evaluate((el: HTMLInputElement) => (el.value = "spam.example"));
+    await dialog.getByLabel("Your name").fill("Bot");
+    await dialog.getByLabel("Phone / WhatsApp number").fill("03001234567");
+    await submit(dialog);
+    await page.waitForURL(/wa\.me/);
+    expect(new URL(page.url()).searchParams.get("text")).toBeNull();
+  });
+
+  test("contact page general enquiry requires a message", async ({ page }) => {
+    await page.goto("/contact");
+    await page.getByLabel("Your name").fill("Usman");
+    await page.getByLabel("Phone / WhatsApp number").fill("03001234567");
+    await submit(page);
+    expect(await page.getByLabel("What do you need?").evaluate((el: HTMLTextAreaElement) => el.validity.valueMissing)).toBe(true);
+    await page.getByLabel("What do you need?").fill("20x office desktops");
+    await submit(page);
+    await page.waitForURL(/wa\.me/);
+    const text = new URL(page.url()).searchParams.get("text")!;
+    expect(text).toContain("price quote");
+    expect(text).toContain("20x office desktops");
+  });
+});

@@ -77,6 +77,22 @@ export async function getProducts(f: ProductFilters): Promise<ProductPage> {
   if (f.category) q = q.eq("category.slug", f.category);
   if (f.brand) q = q.eq("brand.slug", f.brand);
   for (const t of terms) q = q.ilike("search", `%${t}%`);
+
+  if (terms.length) {
+    // Search: rank products that ARE the thing (name/brand/category) above spec-only matches
+    // ("switches" -> network switches before keyboards with a "key switch" spec).
+    // ponytail: ranks up to 500 matches in JS; move to a Postgres rank function if the catalogue grows past that
+    const { data, error } = await q
+      .select(`${COLS},search_primary,category:categories!inner(slug,name),brand:brands${f.brand ? "!inner" : ""}(slug,name)`)
+      .limit(500);
+    if (error) fail("products", error);
+    const rows = (data ?? []) as unknown as (Product & { search_primary: string | null })[];
+    const score = (p: (typeof rows)[number]) => terms.filter((t) => p.search_primary?.includes(t)).length;
+    rows.sort((a, b) => score(b) - score(a) || Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
+    const items = rows.slice((page - 1) * size, page * size).map(({ search_primary: _, ...p }) => p as Product);
+    return paged(items, rows.length, page);
+  }
+
   const { data, count, error } = await q
     .order("featured", { ascending: false })
     .order("name")

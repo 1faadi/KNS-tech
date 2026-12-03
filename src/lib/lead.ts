@@ -89,6 +89,13 @@ export function singular(w: string): string {
   return w;
 }
 
+/** Whole-word matcher for a (singular) search term, plurals allowed: "switch" hits "switches", "access" misses "accessories". */
+export function wordRe(term: string): RegExp {
+  const esc = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const stem = /y$/.test(term) ? `${esc.slice(0, -1)}(?:y|ies)` : `${esc}(?:e?s)?`;
+  return new RegExp(`(?<![a-z0-9])${stem}(?![a-z0-9])`);
+}
+
 export function parsePage(v: string | string[] | undefined): number {
   const n = Number(Array.isArray(v) ? v[0] : v);
   return Number.isInteger(n) && n > 0 && n < 10000 ? n : 1;

@@ -3,7 +3,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { site } from "@/config/site";
-import { searchTerms } from "./lead";
+import { searchTerms, wordRe } from "./lead";
 import { sampleBrands, sampleCategories, sampleProducts } from "./sample-data";
 import { db } from "./supabase";
 import type { Brand, Category, Product, ProductFilters, ProductPage } from "./types";
@@ -83,13 +83,24 @@ export async function getProducts(f: ProductFilters): Promise<ProductPage> {
     // ("switches" -> network switches before keyboards with a "key switch" spec).
     // ponytail: ranks up to 500 matches in JS; move to a Postgres rank function if the catalogue grows past that
     const { data, error } = await q
-      .select(`${COLS},search_primary,category:categories!inner(slug,name),brand:brands${f.brand ? "!inner" : ""}(slug,name)`)
+      .select(`${COLS},search_primary,category:categories!inner(slug,name,description),brand:brands${f.brand ? "!inner" : ""}(slug,name)`)
       .limit(500);
     if (error) fail("products", error);
-    const rows = (data ?? []) as unknown as (Product & { search_primary: string | null })[];
-    const score = (p: (typeof rows)[number]) => terms.filter((t) => p.search_primary?.includes(t)).length;
+    type Row = Product & { search_primary: string | null; category: Product["category"] & { description?: string | null } };
+    const rows = (data ?? []) as unknown as Row[];
+    // name/sku/brand/category-name hits count most; then category description ("switches" for
+    // Networking) and short description ("Tabletop router"); spec-only hits (keyboard "key switch") last.
+    const res = terms.map(wordRe);
+    const score = (p: Row) => {
+      const desc = p.category.description?.toLowerCase() ?? "";
+      const short = p.short_description?.toLowerCase() ?? "";
+      const primary = p.search_primary ?? "";
+      return res.reduce((s, re) => s + (re.test(primary) ? 3 : 0) + (re.test(desc) ? 2 : 0) + (re.test(short) ? 1 : 0), 0);
+    };
     rows.sort((a, b) => score(b) - score(a) || Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
-    const items = rows.slice((page - 1) * size, page * size).map(({ search_primary: _, ...p }) => p as Product);
+    const items = rows
+      .slice((page - 1) * size, page * size)
+      .map(({ search_primary: _, category: { description: __, ...category }, ...p }) => ({ ...p, category }) as Product);
     return paged(items, rows.length, page);
   }
 

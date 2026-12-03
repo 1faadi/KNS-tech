@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWhatsAppUrl, normalizePhone, parseLead, parsePage, searchTerms, singular } from "./lead";
+import { buildWhatsAppUrl, normalizePhone, parseLead, parsePage, searchTerms, singular, wordRe } from "./lead";
 
 const fd = (o: Record<string, string>) => {
   const f = new FormData();
@@ -104,4 +104,16 @@ describe("singular", () => {
     ["5440s", "5440s"],
   ])("%s -> %s", (a, b) => expect(singular(a)).toBe(b));
   it("applies to search terms", () => expect(searchTerms("HP Laptops")).toEqual(["hp", "laptop"]));
+});
+
+describe("wordRe", () => {
+  it.each([
+    ["switch", "networking switches", true],
+    ["laptop", "dell laptops", true],
+    ["battery", "ups batteries", true],
+    ["access", "dell accessories", false],
+    ["hp", "hpe server", false],
+    ["c1000-24t", "cisco c1000-24t-4g", true],
+    ["tl-sg108", "tl-sg1080", false],
+  ])("%s in %s -> %s", (t, s, hit) => expect(wordRe(t).test(s)).toBe(hit));
 });

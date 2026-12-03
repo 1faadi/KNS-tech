@@ -16,6 +16,7 @@ export async function GET(req: Request) {
         brand: p.brand?.name ?? null,
       })),
     },
-    { headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
+    // Netlify's CDN ignores the query string in its cache key unless told to vary on it.
+    { headers: { "Cache-Control": "public, max-age=60, s-maxage=300", "Netlify-Vary": "query=q" } },
   );
 }

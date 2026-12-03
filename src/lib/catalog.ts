@@ -56,7 +56,7 @@ export async function getProducts(f: ProductFilters): Promise<ProductPage> {
 
   if (!db) {
     const all = sampleProducts.filter((p) => {
-      const hay = `${p.name} ${p.sku ?? ""} ${p.short_description ?? ""}`.toLowerCase();
+      const hay = `${p.name} ${p.sku ?? ""} ${p.short_description ?? ""} ${p.brand?.name ?? ""} ${p.category.name}`.toLowerCase();
       return (
         (!f.category || p.category.slug === f.category) &&
         (!f.brand || p.brand?.slug === f.brand) &&
@@ -143,4 +143,27 @@ export async function getProductIndex(): Promise<{ slug: string; updated_at: str
     .limit(10000);
   if (error) fail("product index", error);
   return data;
+}
+
+/** One cover image per category (from its products) for the home page cards. */
+export async function getCategoryCovers(): Promise<Record<string, string>> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalog");
+  const covers: Record<string, string> = {};
+  if (!db) {
+    for (const p of sampleProducts) if (p.images[0] && !covers[p.category.slug]) covers[p.category.slug] = p.images[0];
+    return covers;
+  }
+  const { data, error } = await db
+    .from("products")
+    .select("images,featured,category:categories!inner(slug)")
+    .eq("is_active", true)
+    .neq("images", "{}")
+    .order("featured", { ascending: false })
+    .limit(1000);
+  if (error) fail("category covers", error);
+  for (const p of (data ?? []) as unknown as { images: string[]; category: { slug: string } }[])
+    if (p.images[0] && !covers[p.category.slug]) covers[p.category.slug] = p.images[0];
+  return covers;
 }

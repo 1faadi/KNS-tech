@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { saveProduct } from "@/app/admin/actions";
+import { ChevronLeft, ChevronRight, ImageOff, Link2, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
+import { importImageUrl, saveProduct } from "@/app/admin/actions";
 import { isHttpUrl, slugify } from "@/lib/admin-forms";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { FormSelect } from "@/components/FormSelect";
@@ -27,12 +28,12 @@ type Opt = { id: number; name: string };
 export function ProductForm({ product, categories, brands }: { product?: AdminProduct; categories: Opt[]; brands: Opt[] }) {
   const [name, setName] = useState(product?.name ?? "");
   return (
-    <AdminForm action={saveProduct} className="grid gap-6 lg:grid-cols-3">
+    <AdminForm action={saveProduct} className="grid items-start gap-6 lg:grid-cols-3">
       {product && <input type="hidden" name="id" value={product.id} />}
 
       <div className="lg:col-span-2 space-y-4 rounded-xl bg-white border border-slate-200 p-5">
         <Field name="name" label="Product name">
-          <input name="name" required maxLength={200} defaultValue={product?.name} onChange={(e) => setName(e.target.value)} className="input" />
+          <input name="name" maxLength={200} defaultValue={product?.name} onChange={(e) => setName(e.target.value)} className="input" />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="slug" label="URL slug" hint={`Leave blank for: ${slugify(name) || "auto"}`}>
@@ -75,7 +76,7 @@ export function ProductForm({ product, categories, brands }: { product?: AdminPr
           <Check name="in_stock" label="In stock" defaultChecked={product?.in_stock ?? true} />
           <Check name="featured" label="Featured on home page" defaultChecked={product?.featured ?? false} />
         </div>
-        <Submit className="btn-primary w-full py-3">{product ? "Save changes" : "Create product"}</Submit>
+        <Submit className="btn-primary h-11 w-full">{product ? "Save changes" : "Create product"}</Submit>
       </div>
     </AdminForm>
   );
@@ -103,12 +104,12 @@ function SpecsEditor({ initial }: { initial: Record<string, string> }) {
       <legend className="text-sm font-medium text-slate-700 mb-1">Specifications</legend>
       {rows.map((r, i) => (
         <div key={r.id} className="flex gap-2">
-          <input name="specKey" defaultValue={r.k} placeholder="e.g. Processor" aria-label={`Spec ${i + 1} name`} maxLength={60} className="input w-2/5" />
-          <input name="specValue" defaultValue={r.v} placeholder="e.g. Intel Core i5-1335U" aria-label={`Spec ${i + 1} value`} maxLength={300} className="input flex-1" />
-          <button type="button" aria-label={`Remove spec ${i + 1}`} onClick={() => setRows(rows.filter((x) => x.id !== r.id))} className="btn-outline px-3">×</button>
+          <input name="specKey" defaultValue={r.k} placeholder="e.g. Processor" aria-label={`Spec ${i + 1} name`} maxLength={60} className="input w-2/5 min-w-0" />
+          <input name="specValue" defaultValue={r.v} placeholder="e.g. Intel Core i5-1335U" aria-label={`Spec ${i + 1} value`} maxLength={300} className="input min-w-0 flex-1" />
+          <button type="button" aria-label={`Remove spec ${i + 1}`} onClick={() => setRows(rows.filter((x) => x.id !== r.id))} className="grid size-10 shrink-0 place-items-center rounded-lg border border-slate-300 text-slate-600 hover:bg-red-50 hover:text-red-700"><X className="size-4" /></button>
         </div>
       ))}
-      <button type="button" onClick={() => setRows([...rows, row()])} className="btn-outline text-sm">+ Add spec</button>
+      <button type="button" onClick={() => setRows([...rows, row()])} className="btn-outline h-9 text-sm"><Plus className="size-4" aria-hidden /> Add spec</button>
       <FieldError name="specs" />
     </fieldset>
   );
@@ -119,14 +120,15 @@ const TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
 function ImageManager({ initial }: { initial: string[] }) {
   const [urls, setUrls] = useState(initial);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "upload" | "url">("");
   const [err, setErr] = useState("");
   const [paste, setPaste] = useState("");
+  const [broken, setBroken] = useState<Set<string>>(new Set());
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
     setErr("");
-    setBusy(true);
+    setBusy("upload");
     const sb = supabaseBrowser();
     const added: string[] = [];
     for (const f of Array.from(files)) {
@@ -139,7 +141,20 @@ function ImageManager({ initial }: { initial: string[] }) {
       added.push(sb.storage.from("product-images").getPublicUrl(path).data.publicUrl);
     }
     setUrls((u) => [...u, ...added].slice(0, 12));
-    setBusy(false);
+    setBusy("");
+  }
+
+  async function addUrl() {
+    const u = paste.trim();
+    if (!u) return;
+    if (!isHttpUrl(u)) return setErr("Enter a valid http(s) image link.");
+    setErr("");
+    setBusy("url");
+    const r = await importImageUrl(u);
+    setBusy("");
+    if (r.error || !r.url) return setErr(r.error ?? "Couldn't import that image.");
+    setUrls((list) => (list.includes(r.url!) ? list : [...list, r.url!].slice(0, 12)));
+    setPaste("");
   }
 
   const move = (i: number, d: -1 | 1) => {
@@ -150,44 +165,57 @@ function ImageManager({ initial }: { initial: string[] }) {
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-slate-700 mb-1">Images <span className="font-normal text-slate-600">(first = main image, max 12)</span></legend>
+      <legend className="mb-1 text-sm font-medium text-slate-700">
+        Images <span className="font-normal text-slate-600">(first = main image, max 12)</span>
+      </legend>
       {urls.map((u) => <input key={u} type="hidden" name="images" value={u} />)}
       {urls.length > 0 && (
-        <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {urls.map((u, i) => (
-            <li key={u} className="rounded-lg border border-slate-200 bg-slate-50 p-1">
-              {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of arbitrary hosts */}
-              <img src={u} alt={`Image ${i + 1}`} className="aspect-square w-full object-contain bg-white rounded" />
-              <div className="flex justify-between pt-1 text-sm">
-                <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move image ${i + 1} left`} className="px-2 disabled:opacity-30">←</button>
-                <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))} aria-label={`Remove image ${i + 1}`} className="px-2 text-red-600">Remove</button>
-                <button type="button" disabled={i === urls.length - 1} onClick={() => move(i, 1)} aria-label={`Move image ${i + 1} right`} className="px-2 disabled:opacity-30">→</button>
+            <li key={u} className={`overflow-hidden rounded-lg border bg-white ${broken.has(u) ? "border-red-300" : "border-slate-200"}`}>
+              <div className="relative aspect-square bg-slate-50">
+                {broken.has(u) ? (
+                  <div className="absolute inset-0 grid place-items-center p-2 text-center text-xs text-red-700">
+                    <span><ImageOff className="mx-auto mb-1 size-5" aria-hidden />Image can&apos;t load. Remove it.</span>
+                  </div>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- admin preview
+                  <img src={u} alt={`Image ${i + 1}`} onError={() => setBroken((b) => new Set(b).add(u))} className="size-full object-contain" />
+                )}
+                {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-brand-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">Main</span>}
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-100 px-1 py-1">
+                <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move image ${i + 1} left`} className="grid size-7 place-items-center rounded hover:bg-slate-100 disabled:opacity-30"><ChevronLeft className="size-4" /></button>
+                <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))} aria-label={`Remove image ${i + 1}`} className="grid size-7 place-items-center rounded text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>
+                <button type="button" disabled={i === urls.length - 1} onClick={() => move(i, 1)} aria-label={`Move image ${i + 1} right`} className="grid size-7 place-items-center rounded hover:bg-slate-100 disabled:opacity-30"><ChevronRight className="size-4" /></button>
               </div>
             </li>
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2 items-center">
-        <label className={`btn-outline cursor-pointer ${busy ? "opacity-60 pointer-events-none" : ""}`}>
-          {busy ? "Uploading…" : "Upload images"}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <label className={`btn-outline h-10 shrink-0 cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+          {busy === "upload" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
+          {busy === "upload" ? "Uploading…" : "Upload images"}
           <input type="file" accept={TYPES.join(",")} multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} aria-label="Upload images" />
         </label>
-        <span className="text-xs text-slate-600">or paste a Cloudinary / image URL:</span>
-        <input value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="https://res.cloudinary.com/…" aria-label="Image URL" className="input flex-1 min-w-48" />
-        <button
-          type="button"
-          className="btn-outline"
-          onClick={() => {
-            const u = paste.trim();
-            if (!isHttpUrl(u)) return setErr("Enter a valid http(s) image URL.");
-            setErr("");
-            if (!urls.includes(u)) setUrls([...urls, u].slice(0, 12));
-            setPaste("");
-          }}
-        >
-          Add URL
-        </button>
+        <span className="text-center text-xs text-slate-600 sm:text-left">or</span>
+        <div className="flex flex-1 gap-2">
+          <input
+            value={paste}
+            onChange={(e) => setPaste(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addUrl(); } }}
+            placeholder="Paste an image link (https://…)"
+            aria-label="Image URL"
+            className="input h-10 min-w-0 flex-1"
+          />
+          <button type="button" disabled={busy !== "" || !paste.trim()} onClick={addUrl} className="btn-outline h-10 shrink-0">
+            {busy === "url" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
+            {busy === "url" ? "Importing…" : "Add URL"}
+          </button>
+        </div>
       </div>
+      <p className="text-xs text-slate-600">Linked images are copied to your Cloudinary so they always load. Use the picture&apos;s own address (right-click → Copy image address).</p>
       {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
       <FieldError name="images" />
     </fieldset>

@@ -1,7 +1,11 @@
+import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
-import { toggleProduct } from "@/app/admin/actions";
+import { deleteProduct } from "@/app/admin/actions";
+import { ConfirmAction } from "@/components/admin/forms";
+import { ProductToggle } from "@/components/admin/widgets";
 import { FormSelect } from "@/components/FormSelect";
-import { Flash, formatDate, one, PageHeader, Pager, qs, tbl } from "@/components/admin/ui";
+import { EmptyRow, formatDate, one, PageHeader, Pager, qs, tbl } from "@/components/admin/ui";
 import { ADMIN_PAGE_SIZE, requireAdmin } from "@/lib/admin";
 import { searchTerms } from "@/lib/lead";
 import { parsePage } from "@/lib/lead";
@@ -42,12 +46,14 @@ export default async function AdminProducts({ searchParams }: PageProps<"/admin/
   return (
     <>
       <PageHeader title="Products">
-        <Link href="/admin/products/new" className="btn-primary">+ New product</Link>
+        <Link prefetch={false} href="/admin/products/new" className="btn-primary"><Plus className="size-4" aria-hidden /> New product</Link>
       </PageHeader>
-      <Flash sp={sp} />
-      <form action="/admin/products" className="mb-4 flex flex-wrap gap-2">
-        <input type="search" name="q" defaultValue={q} placeholder="Search name, SKU…" aria-label="Search products" className="input flex-1 min-w-48 py-1.5" />
-        <div className="w-full sm:w-52">
+      <Form action="/admin/products" scroll={false} className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <div className="relative col-span-2 sm:min-w-56 sm:flex-1">
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          <input type="search" name="q" defaultValue={q} placeholder="Search name, SKU, brand…" aria-label="Search products" className="input h-10 pl-9" />
+        </div>
+        <div className="sm:w-52">
           <FormSelect
             name="category"
             ariaLabel="Category"
@@ -56,7 +62,7 @@ export default async function AdminProducts({ searchParams }: PageProps<"/admin/
             options={[{ value: "", label: "All categories" }, ...(cats ?? []).map((c) => ({ value: c.slug, label: c.name }))]}
           />
         </div>
-        <div className="w-full sm:w-44">
+        <div className="sm:w-44">
           <FormSelect
             name="status"
             ariaLabel="Status"
@@ -71,8 +77,8 @@ export default async function AdminProducts({ searchParams }: PageProps<"/admin/
             ]}
           />
         </div>
-        <button className="btn-outline">Filter</button>
-      </form>
+        <button className="btn-outline col-span-2 h-10 sm:col-span-1">Search</button>
+      </Form>
 
       <p className="mb-2 text-sm text-slate-600">{count ?? 0} product{count === 1 ? "" : "s"}</p>
       <div className={tbl.wrap}>
@@ -86,11 +92,12 @@ export default async function AdminProducts({ searchParams }: PageProps<"/admin/
               <th className={tbl.th}>Stock</th>
               <th className={tbl.th}>Featured</th>
               <th className={tbl.th}>Updated</th>
+              <th className={`${tbl.th} text-right`}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className={p.is_active ? "" : "bg-slate-50"}>
+              <tr key={p.id} className={p.is_active ? "hover:bg-slate-50/60" : "bg-slate-50"}>
                 <td className={tbl.td}>
                   {p.images[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element -- tiny admin thumbnail
@@ -100,39 +107,43 @@ export default async function AdminProducts({ searchParams }: PageProps<"/admin/
                   )}
                 </td>
                 <td className={tbl.td}>
-                  <Link href={`/admin/products/${p.id}`} className="font-medium text-brand-700 hover:underline">{p.name}</Link>
+                  <Link prefetch={false} href={`/admin/products/${p.id}`} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">{p.name}</Link>
                   <div className="text-xs text-slate-600">{[p.brand?.name, p.sku].filter(Boolean).join(" · ")}</div>
                 </td>
                 <td className={tbl.td}>{p.category.name}</td>
-                <td className={tbl.td}><Toggle id={p.id} field="is_active" on={p.is_active} label={["Visible", "Hidden"]} name={p.name} /></td>
-                <td className={tbl.td}><Toggle id={p.id} field="in_stock" on={p.in_stock} label={["In stock", "On order"]} name={p.name} /></td>
-                <td className={tbl.td}><Toggle id={p.id} field="featured" on={p.featured} label={["★ Featured", "—"]} name={p.name} /></td>
+                <td className={tbl.td}><ProductToggle id={p.id} field="is_active" on={p.is_active} labels={["Visible", "Hidden"]} name={p.name} /></td>
+                <td className={tbl.td}><ProductToggle id={p.id} field="in_stock" on={p.in_stock} labels={["In stock", "Out of stock"]} name={p.name} /></td>
+                <td className={tbl.td}><ProductToggle id={p.id} field="featured" on={p.featured} labels={["★ Featured", "Not featured"]} name={p.name} /></td>
                 <td className={`${tbl.td} whitespace-nowrap text-slate-600`}>{formatDate(p.updated_at)}</td>
+                <td className={`${tbl.td} text-right`}>
+                  <div className="inline-flex items-center gap-1">
+                    {p.is_active && (
+                      <a href={`/products/${p.slug}`} target="_blank" rel="noopener" aria-label={`View ${p.name} on the website`} title="View on website" className="grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-brand-700">
+                        <ExternalLink className="size-4" />
+                      </a>
+                    )}
+                    <Link prefetch={false} href={`/admin/products/${p.id}`} aria-label={`Edit ${p.name}`} title="Edit" className="grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-brand-700">
+                      <Pencil className="size-4" />
+                    </Link>
+                    <ConfirmAction
+                      title="Delete this product?"
+                      description={<><strong>{p.name}</strong> will be removed from the website and admin. Uploaded images are deleted too. To hide it instead, switch it to Hidden.</>}
+                      action={deleteProduct.bind(null, p.id)}
+                      trigger={
+                        <button type="button" aria-label={`Delete ${p.name}`} title="Delete" className="grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700">
+                          <Trash2 className="size-4" />
+                        </button>
+                      }
+                    />
+                  </div>
+                </td>
               </tr>
             ))}
-            {!products.length && (
-              <tr><td colSpan={7} className={`${tbl.td} py-8 text-center text-slate-600`}>No products match.</td></tr>
-            )}
+            {!products.length && <EmptyRow cols={8}>No products match.</EmptyRow>}
           </tbody>
         </table>
       </div>
       <Pager page={page} pages={pages} href={(p) => qs("/admin/products", { q, category, status, page: p })} />
     </>
-  );
-}
-
-function Toggle({ id, field, on, label, name }: { id: number; field: string; on: boolean; label: [string, string]; name: string }) {
-  return (
-    <form action={toggleProduct}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="field" value={field} />
-      <input type="hidden" name="value" value={String(!on)} />
-      <button
-        aria-label={`${name}: ${on ? label[0] : label[1]} (click to change)`}
-        className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${on ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}
-      >
-        {on ? label[0] : label[1]}
-      </button>
-    </form>
   );
 }

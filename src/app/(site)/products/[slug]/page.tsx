@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { site } from "@/config/site";
 import { getProduct, getProductIndex, getRelated } from "@/lib/catalog";
 import { QuoteButton } from "@/components/QuoteButton";
+import { ExpandableText } from "@/components/ExpandableText";
+import { ProductGallery } from "@/components/ProductGallery";
 import { Breadcrumbs, JsonLd, ProductGrid, ProductImage, StockBadge, waLink, WhatsAppIcon } from "@/components/site-ui";
 
 // Unlisted slugs wait for a full static render, so unknown ones get a real 404 (not a 200 shell).
@@ -54,20 +56,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       />
 
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="space-y-3">
-          <div className="relative aspect-square rounded-2xl border border-slate-200 bg-white">
-            <ProductImage product={p} sizes="(min-width:768px) 50vw, 100vw" priority />
-          </div>
-          {p.images.length > 1 && (
-            <ul className="grid grid-cols-4 gap-2">
-              {p.images.slice(1, 9).map((src, i) => (
-                <li key={src} className="relative aspect-square rounded-lg border border-slate-200 bg-white">
-                  <Image src={src} alt={`${p.name} image ${i + 2}`} fill sizes="12vw" className="object-contain p-2" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <ProductGallery images={p.images} name={p.name} />
 
         <div>
           {p.brand && (
@@ -88,12 +77,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               Prices change daily. Get today&apos;s price and a special discount for bulk orders.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <QuoteButton product={quoteProduct} label="Get Latest Price & Discount" className="btn-primary flex-1 py-3" />
+              <QuoteButton product={quoteProduct} label="Get Latest Price & Discount" className="btn-primary h-11 flex-1" />
               <a
                 href={waLink(`Hi, I'm interested in ${p.name}${p.sku ? ` (${p.sku})` : ""}. Please share the latest price.\n${site.url}/products/${p.slug}`)}
                 target="_blank"
                 rel="noopener"
-                className="btn-wa py-3"
+                className="btn-wa h-11"
               >
                 <WhatsAppIcon className="size-4" /> WhatsApp
               </a>
@@ -121,7 +110,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       {p.description && (
         <section className="mt-10 max-w-3xl" aria-labelledby="desc-h">
           <h2 id="desc-h" className="text-xl font-semibold mb-3">Description</h2>
-          <div className="whitespace-pre-line text-slate-700 leading-relaxed">{p.description}</div>
+          <ExpandableText text={p.description} />
         </section>
       )}
 

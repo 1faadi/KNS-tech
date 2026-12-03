@@ -76,6 +76,13 @@ body {
 html {
   scrollbar-gutter: stable;
 }
+/* Radix (Select/Dropdown/Dialog) locks scroll by adding a scrollbar-width margin to <body>.
+   The gutter above already reserves that space, so the extra margin made the page jump. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
 * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--color-brand-700) 45%, transparent) transparent;

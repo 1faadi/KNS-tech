@@ -6,16 +6,6 @@ import { submitLead, type LeadState } from "@/app/actions";
 
 export type QuoteProduct = { id: number; name: string; sku: string | null };
 
-const STORE_KEY = "quote-contact";
-
-function remembered(): { name?: string; phone?: string } {
-  try {
-    return JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
 export function QuoteForm({ product, inDialog }: { product?: QuoteProduct; inDialog?: boolean }) {
   const pathname = usePathname();
   const [state, action, pending] = useActionState<LeadState, FormData>(submitLead, { ok: false });
@@ -36,20 +26,13 @@ export function QuoteForm({ product, inDialog }: { product?: QuoteProduct; inDia
     );
   }
 
-  // Values echo back after a validation error. Dialogs (client-only render) also
-  // prefill the remembered contact; inline forms skip it to avoid hydration mismatch.
-  const saved = inDialog ? remembered() : {};
+  // Values echo back only after a validation error; every new enquiry starts empty.
   const v = state.values ?? {};
   const err = state.errors ?? {};
 
   return (
     <form
-      action={(fd) => {
-        try {
-          localStorage.setItem(STORE_KEY, JSON.stringify({ name: fd.get("name"), phone: fd.get("phone") }));
-        } catch {}
-        return action(fd);
-      }}
+      action={action}
       className="space-y-4"
     >
       {product && (
@@ -75,7 +58,7 @@ export function QuoteForm({ product, inDialog }: { product?: QuoteProduct; inDia
           minLength={2}
           maxLength={80}
           autoComplete="name"
-          defaultValue={v.name ?? saved.name ?? ""}
+          defaultValue={v.name ?? ""}
           className="input"
           aria-invalid={!!err.name}
         />
@@ -90,7 +73,7 @@ export function QuoteForm({ product, inDialog }: { product?: QuoteProduct; inDia
           title="e.g. 0300 1234567 or +92 300 1234567"
           placeholder="0300 1234567"
           autoComplete="tel"
-          defaultValue={v.phone ?? saved.phone ?? ""}
+          defaultValue={v.phone ?? ""}
           className="input"
           aria-invalid={!!err.phone}
         />

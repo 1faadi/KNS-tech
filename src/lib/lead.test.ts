@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWhatsAppUrl, normalizePhone, parseLead, parsePage, searchTerms } from "./lead";
+import { buildWhatsAppUrl, normalizePhone, parseLead, parsePage, searchTerms, singular } from "./lead";
 
 const fd = (o: Record<string, string>) => {
   const f = new FormData();
@@ -91,4 +91,17 @@ describe("parsePage", () => {
     "%o -> %i",
     (v, n) => expect(parsePage(v as string)).toBe(n),
   );
+});
+
+describe("singular", () => {
+  it.each([
+    ["laptops", "laptop"],
+    ["switches", "switch"],
+    ["batteries", "battery"],
+    ["printers", "printer"],
+    ["boss", "boss"],
+    ["hp", "hp"],
+    ["5440s", "5440s"],
+  ])("%s -> %s", (a, b) => expect(singular(a)).toBe(b));
+  it("applies to search terms", () => expect(searchTerms("HP Laptops")).toEqual(["hp", "laptop"]));
 });

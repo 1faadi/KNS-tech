@@ -9,6 +9,8 @@ const PUBLIC = ["/", "/products", "/category/laptops", "/products/dell-latitude-
 const ADMIN = ["/admin", "/admin/leads", "/admin/products", "/admin/products/new", "/admin/categories", "/admin/brands", "/admin/team", "/admin/account"];
 
 async function audit(page: Page, path: string) {
+  // wait for streamed content (admin skeletons) to finish before auditing
+  await page.locator('[aria-busy="true"]').first().waitFor({ state: "detached", timeout: 15_000 }).catch(() => {});
   const { overflow, culprits } = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     culprits: [...document.querySelectorAll("body *")]
@@ -31,6 +33,7 @@ async function audit(page: Page, path: string) {
 test.describe("public pages", () => {
   for (const w of WIDTHS) {
     test(`responsive + a11y @${w}px`, async ({ page }) => {
+      test.setTimeout(120_000);
       await page.setViewportSize({ width: w, height: 900 });
       for (const path of PUBLIC) {
         await page.goto(path);
@@ -65,9 +68,9 @@ test.describe("admin pages", () => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto("/admin/login");
-      await page.getByLabel("Email").first().fill(who.email);
-      await page.getByLabel("Password").fill(who.password);
-      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.getByLabel("Email address").fill(who.email);
+      await page.getByLabel("Password", { exact: true }).fill(who.password);
+      await page.getByRole("button", { name: "Login", exact: true }).click();
       await page.waitForURL(/\/admin$/);
       for (const path of ADMIN) {
         await page.goto(path);

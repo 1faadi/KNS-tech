@@ -1,8 +1,9 @@
+import { ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { deleteBrand } from "@/app/admin/actions";
-import { BrandForm } from "@/components/admin/TaxonomyForms";
-import { ConfirmSubmit } from "@/components/admin/forms";
-import { Flash, PageHeader, tbl } from "@/components/admin/ui";
+import { ConfirmAction } from "@/components/admin/forms";
+import { BrandModal } from "@/components/admin/TaxonomyForms";
+import { EmptyRow, PageHeader, tbl } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 
 // Admin is per-request (session + live data): allowed to block on navigation.
@@ -10,22 +11,16 @@ export const instant = false;
 
 export const metadata = { title: "Brands" };
 
-export default async function Brands({ searchParams }: PageProps<"/admin/brands">) {
+export default async function Brands() {
   const { sb } = await requireAdmin();
-  const [{ data }, sp] = await Promise.all([
-    sb.from("brands").select("id,slug,name,products(count)").order("name"),
-    searchParams,
-  ]);
+  const { data } = await sb.from("brands").select("id,slug,name,products(count)").order("name");
   const rows = (data ?? []) as unknown as { id: number; slug: string; name: string; products: { count: number }[] }[];
 
   return (
     <>
-      <PageHeader title="Brands" />
-      <Flash sp={sp} />
-      <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold mb-3">New brand</h2>
-        <BrandForm />
-      </div>
+      <PageHeader title="Brands">
+        <BrandModal />
+      </PageHeader>
       <div className={tbl.wrap}>
         <table className={tbl.table}>
           <thead>
@@ -33,25 +28,42 @@ export default async function Brands({ searchParams }: PageProps<"/admin/brands"
               <th className={tbl.th}>Name</th>
               <th className={tbl.th}>URL</th>
               <th className={tbl.th}>Products</th>
-              <th className={tbl.th}><span className="sr-only">Actions</span></th>
+              <th className={`${tbl.th} text-right`}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((b) => (
-              <tr key={b.id}>
-                <td className={tbl.td}>
-                  <Link href={`/admin/brands/${b.id}`} className="font-medium text-brand-700 hover:underline">{b.name}</Link>
-                </td>
-                <td className={tbl.td}><Link href={`/brands/${b.slug}`} target="_blank" className="text-slate-600 hover:underline">/brands/{b.slug}</Link></td>
-                <td className={tbl.td}>{b.products[0]?.count ?? 0}</td>
-                <td className={tbl.td}>
-                  <form action={deleteBrand}>
-                    <input type="hidden" name="id" value={b.id} />
-                    <ConfirmSubmit message={`Delete brand "${b.name}"? Its products stay, without a brand.`} className="text-sm text-red-700 hover:underline">Delete</ConfirmSubmit>
-                  </form>
-                </td>
-              </tr>
-            ))}
+            {rows.map((b) => {
+              const n = b.products[0]?.count ?? 0;
+              return (
+                <tr key={b.id} className="hover:bg-slate-50/60">
+                  <td className={`${tbl.td} font-medium text-slate-900`}>{b.name}</td>
+                  <td className={tbl.td}>
+                    <a href={`/brands/${b.slug}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-slate-600 hover:text-brand-700 hover:underline">
+                      /brands/{b.slug} <ExternalLink className="size-3" aria-hidden />
+                    </a>
+                  </td>
+                  <td className={tbl.td}>
+                    <Link prefetch={false} href={`/admin/products?q=${encodeURIComponent(b.name)}`} className="text-brand-700 hover:underline">{n}</Link>
+                  </td>
+                  <td className={`${tbl.td} text-right`}>
+                    <div className="inline-flex items-center gap-1">
+                      <BrandModal brand={b} />
+                      <ConfirmAction
+                        title={`Delete “${b.name}”?`}
+                        description={n > 0 ? <>Its <strong>{n} product{n === 1 ? "" : "s"}</strong> stay on the site, just without a brand.</> : <>This can&apos;t be undone.</>}
+                        action={deleteBrand.bind(null, b.id)}
+                        trigger={
+                          <button type="button" aria-label={`Delete ${b.name}`} title="Delete" className="grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700">
+                            <Trash2 className="size-4" />
+                          </button>
+                        }
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {!rows.length && <EmptyRow cols={4}>No brands yet.</EmptyRow>}
           </tbody>
         </table>
       </div>

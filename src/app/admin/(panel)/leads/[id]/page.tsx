@@ -1,9 +1,11 @@
+import { ArrowLeft, ExternalLink, Phone, StickyNote, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { site } from "@/config/site";
 import { deleteLead, updateLead } from "@/app/admin/actions";
-import { AdminForm, ConfirmSubmit, Field, Submit } from "@/components/admin/forms";
+import { AdminForm, ConfirmAction, Field, Submit } from "@/components/admin/forms";
 import { FormSelect } from "@/components/FormSelect";
+import { WhatsAppIcon } from "@/components/site-ui";
 import { customerWa, formatDate, PageHeader, StatusPill } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { LEAD_STATUSES } from "@/lib/admin-forms";
@@ -16,9 +18,10 @@ export const metadata = { title: "Lead" };
 export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]">) {
   const { sb } = await requireAdmin();
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  // A deleted (or mistyped) lead goes back to the table instead of a 404.
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/admin/leads");
   const { data: l } = await sb.from("leads").select("*").eq("id", id).maybeSingle();
-  if (!l) notFound();
+  if (!l) redirect("/admin/leads");
 
   const { data: product } = l.product_id
     ? await sb.from("products").select("slug").eq("id", l.product_id).maybeSingle()
@@ -27,35 +30,55 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
 
   return (
     <>
-      <PageHeader title={`Lead: ${l.name}`}>
-        <Link href="/admin/leads" className="btn-outline">← All leads</Link>
+      <PageHeader title={l.name}>
+        <Link href="/admin/leads" className="btn-outline"><ArrowLeft className="size-4" aria-hidden /> All leads</Link>
       </PageHeader>
       <div className="grid gap-6 lg:grid-cols-3">
-        <dl className="lg:col-span-2 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-3 rounded-xl border border-slate-200 bg-white p-5 text-sm">
-          <dt className="text-slate-600">Received</dt><dd>{formatDate(l.created_at)}</dd>
-          <dt className="text-slate-600">Status</dt><dd><StatusPill status={l.status} /></dd>
-          <dt className="text-slate-600">Name</dt><dd className="font-medium">{l.name}</dd>
-          <dt className="text-slate-600">Phone</dt>
-          <dd className="flex flex-wrap gap-3">
-            <span>{l.phone}</span>
-            <a href={`tel:${l.phone}`} className="text-brand-700 hover:underline">Call</a>
-          </dd>
-          <dt className="text-slate-600">Product</dt>
-          <dd>
-            {l.product_name ?? <em className="text-slate-600">General enquiry</em>}
-            {product && <> · <Link href={`/products/${product.slug}`} target="_blank" className="text-brand-700 hover:underline">view</Link></>}
-            {l.product_id && <> · <Link href={`/admin/products/${l.product_id}`} className="text-brand-700 hover:underline">edit</Link></>}
-          </dd>
-          <dt className="text-slate-600">Quantity</dt><dd>{l.quantity}</dd>
-          <dt className="text-slate-600">Message</dt><dd className="whitespace-pre-line">{l.message || "—"}</dd>
-          <dt className="text-slate-600">Page</dt><dd className="break-all">{l.source_url || "—"}</dd>
-          <dt className="text-slate-600">Ref</dt><dd className="font-mono">{String(l.id).slice(0, 8).toUpperCase()}</dd>
-          {l.updated_at && <><dt className="text-slate-600">Updated</dt><dd>{formatDate(l.updated_at)}</dd></>}
-        </dl>
+        <div className="space-y-6 lg:col-span-2">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white p-5 text-sm sm:grid-cols-[8rem_1fr] sm:gap-y-3">
+            <dt className="text-slate-600">Received</dt><dd className="mb-2 sm:mb-0">{formatDate(l.created_at)}</dd>
+            <dt className="text-slate-600">Status</dt><dd className="mb-2 sm:mb-0"><StatusPill status={l.status} /></dd>
+            <dt className="text-slate-600">Phone</dt>
+            <dd className="mb-2 flex flex-wrap items-center gap-3 sm:mb-0">
+              <span className="font-medium">{l.phone}</span>
+              <a href={`tel:${l.phone}`} className="inline-flex items-center gap-1 text-brand-700 hover:underline"><Phone className="size-3.5" aria-hidden /> Call</a>
+            </dd>
+            <dt className="text-slate-600">Product</dt>
+            <dd className="mb-2 sm:mb-0">
+              {l.product_name ?? <em className="text-slate-600">General enquiry</em>}
+              {product && (
+                <Link href={`/products/${product.slug}`} target="_blank" className="ml-2 inline-flex items-center gap-1 text-brand-700 hover:underline">
+                  view on site <ExternalLink className="size-3" aria-hidden />
+                </Link>
+              )}
+            </dd>
+            <dt className="text-slate-600">Quantity</dt><dd className="mb-2 sm:mb-0">{l.quantity}</dd>
+            <dt className="text-slate-600">Message</dt><dd className="mb-2 whitespace-pre-line sm:mb-0">{l.message || "—"}</dd>
+            <dt className="text-slate-600">Page</dt><dd className="mb-2 break-all sm:mb-0">{l.source_url || "—"}</dd>
+            <dt className="text-slate-600">Ref</dt><dd className="font-mono">{String(l.id).slice(0, 8).toUpperCase()}</dd>
+          </dl>
+
+          <section aria-labelledby="notes-h" className="rounded-xl border border-amber-200 bg-amber-50/60 p-5">
+            <h2 id="notes-h" className="flex items-center gap-2 font-semibold text-slate-900">
+              <StickyNote className="size-4 text-amber-700" aria-hidden /> Internal notes
+            </h2>
+            {l.notes ? (
+              <>
+                <p className="mt-2 whitespace-pre-line text-slate-800">{l.notes}</p>
+                {l.updated_at && <p className="mt-3 text-xs text-slate-600">Last updated {formatDate(l.updated_at)}</p>}
+              </>
+            ) : (
+              <p className="mt-2 text-slate-600">No notes yet. Add one on the right.</p>
+            )}
+          </section>
+        </div>
 
         <div className="space-y-4">
-          <a href={customerWa(l.phone, reply)} target="_blank" rel="noopener" className="btn-wa w-full py-3">Reply on WhatsApp</a>
+          <a href={customerWa(l.phone, reply)} target="_blank" rel="noopener" className="btn-wa h-11 w-full">
+            <WhatsAppIcon className="size-4" /> Reply on WhatsApp
+          </a>
           <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="mb-3 font-semibold">Update lead</h2>
             <AdminForm action={updateLead}>
               <input type="hidden" name="id" value={l.id} />
               <Field name="status" label="Status">
@@ -66,16 +89,22 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
                   options={LEAD_STATUSES.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))}
                 />
               </Field>
-              <Field name="notes" label="Internal notes">
+              <Field name="notes" label="Internal notes" hint="Only visible to admins.">
                 <textarea name="notes" rows={5} maxLength={4000} defaultValue={l.notes ?? ""} placeholder="Quoted Rs …, follow up Friday" className="input" />
               </Field>
-              <Submit className="btn-primary w-full">Save</Submit>
+              <Submit className="btn-primary h-10 w-full">Save changes</Submit>
             </AdminForm>
           </div>
-          <form action={deleteLead}>
-            <input type="hidden" name="id" value={l.id} />
-            <ConfirmSubmit message="Delete this lead permanently?" className="btn-outline w-full text-red-700">Delete lead</ConfirmSubmit>
-          </form>
+          <ConfirmAction
+            title="Delete this lead?"
+            description={<>The enquiry from <strong>{l.name}</strong> will be permanently deleted. This can&apos;t be undone.</>}
+            action={deleteLead.bind(null, l.id)}
+            trigger={
+              <button type="button" className="btn-outline h-10 w-full text-red-700 hover:bg-red-50">
+                <Trash2 className="size-4" aria-hidden /> Delete lead
+              </button>
+            }
+          />
         </div>
       </div>
     </>

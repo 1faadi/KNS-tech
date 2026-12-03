@@ -10,7 +10,7 @@ test.describe("catalogue", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: /Laptops/ }).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Popular products" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Featured products" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/\bRs\.?\s?\d|PKR\s?\d/);
     expect(await jsonLd(page, "WebSite")).toBeTruthy();
     expect(await jsonLd(page, "Organization")).toBeTruthy();
@@ -91,6 +91,49 @@ test.describe("catalogue", () => {
   });
 });
 
+test.describe("search", () => {
+  test("header search suggests products (brand + category + plural), Enter shows all results", async ({ page }) => {
+    await page.goto("/contact");
+    const box = page.getByRole("combobox", { name: "Search products" }).filter({ visible: true }).first();
+    await box.fill("dell laptops");
+    const list = page.getByRole("listbox", { name: "Search suggestions" });
+    await expect(list).toBeVisible();
+    await expect(list.getByRole("option").first()).toContainText(/Dell/);
+    await expect(page.getByRole("button", { name: /See all \d+ results? for/ })).toBeVisible();
+    await box.press("Enter");
+    await expect(page).toHaveURL(/\/products\?q=dell(\+|%20)laptops/, { timeout: 15_000 });
+    await expect(page.getByText(/^\d+ products? for/)).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("arrow keys + Enter open a suggested product", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByRole("combobox", { name: "Search products" }).filter({ visible: true }).first();
+    await box.fill("switch");
+    await expect(page.getByRole("listbox", { name: "Search suggestions" }).getByRole("option").first()).toBeVisible();
+    await expect(box).toHaveAttribute("aria-expanded", "true");
+    await box.press("ArrowDown");
+    await expect(box).toHaveAttribute("aria-activedescendant", /-0$/);
+    await box.press("Enter");
+    await expect(page).toHaveURL(/\/products\/[a-z0-9-]+$/, { timeout: 15_000 });
+  });
+});
+
+test.describe("product page", () => {
+  test("long description is clamped with See more / See less", async ({ page }) => {
+    await page.goto("/products/tp-link-jetstream-tl-sg3428-network-switch");
+    const more = page.getByRole("button", { name: "See more" });
+    await expect(more).toBeVisible();
+    await more.click();
+    await expect(page.getByRole("button", { name: "See less" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("thumbnails switch the main image", async ({ page }) => {
+    await page.goto("/products/tp-link-jetstream-tl-sg3428-network-switch");
+    await page.getByRole("button", { name: /Show image 2 of/ }).click();
+    await expect(page.getByRole("button", { name: /Show image 2 of/ })).toHaveAttribute("aria-current", "true");
+  });
+});
+
 test.describe("price request -> WhatsApp", () => {
   test.beforeEach(async ({ page }) => {
     // never actually leave to wa.me
@@ -151,14 +194,15 @@ test.describe("price request -> WhatsApp", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("remembers name/phone for next enquiry", async ({ page }) => {
+  test("price form opens empty every time (no previous data)", async ({ page }) => {
     const dialog = await openDialog(page);
     await dialog.getByLabel("Your name").fill("Sara");
     await dialog.getByLabel("Phone / WhatsApp number").fill("+92 321 7654321");
     await submit(dialog);
     await page.waitForURL(/wa\.me/);
     const again = await openDialog(page);
-    await expect(again.getByLabel("Your name")).toHaveValue("Sara");
+    await expect(again.getByLabel("Your name")).toHaveValue("");
+    await expect(again.getByLabel("Phone / WhatsApp number")).toHaveValue("");
   });
 
   test("Get Price on a product card carries that product", async ({ page }) => {

@@ -77,7 +77,16 @@ export function searchTerms(q: string | undefined): string[] {
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 5)
-    .map((w) => w.slice(0, 40));
+    .map((w) => singular(w.slice(0, 40)));
+}
+
+/** "laptops" -> "laptop", "switches" -> "switch", "batteries" -> "battery"; leaves short words / model codes alone. */
+export function singular(w: string): string {
+  if (w.length <= 3 || /\d/.test(w)) return w;
+  if (/ies$/.test(w)) return w.slice(0, -3) + "y";
+  if (/(ch|sh|ss|x)es$/.test(w)) return w.slice(0, -2);
+  if (/[^s]s$/.test(w)) return w.slice(0, -1);
+  return w;
 }
 
 export function parsePage(v: string | string[] | undefined): number {

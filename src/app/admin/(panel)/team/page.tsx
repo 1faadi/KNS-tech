@@ -1,6 +1,8 @@
-import { addAdmin, removeAdmin } from "@/app/admin/actions";
-import { AdminForm, ConfirmSubmit, Field, Submit } from "@/components/admin/forms";
-import { Flash, formatDate, PageHeader, tbl } from "@/components/admin/ui";
+import { UserMinus } from "lucide-react";
+import { removeAdmin } from "@/app/admin/actions";
+import { ConfirmAction } from "@/components/admin/forms";
+import { AddAdminModal } from "@/components/admin/TaxonomyForms";
+import { formatDate, PageHeader, tbl } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 
 // Admin is per-request (session + live data): allowed to block on navigation.
@@ -8,59 +10,51 @@ export const instant = false;
 
 export const metadata = { title: "Team" };
 
-export default async function Team({ searchParams }: PageProps<"/admin/team">) {
+export default async function Team() {
   const { sb, user } = await requireAdmin();
-  const [{ data: admins }, sp] = await Promise.all([
-    sb.from("admins").select("user_id,email,created_at").order("created_at"),
-    searchParams,
-  ]);
+  const { data: admins } = await sb.from("admins").select("user_id,email,created_at").order("created_at");
 
   return (
     <>
-      <PageHeader title="Team" />
-      <Flash sp={sp} />
-      <div className={`${tbl.wrap} mb-6`}>
+      <PageHeader title="Team">
+        <AddAdminModal />
+      </PageHeader>
+      <div className={tbl.wrap}>
         <table className={tbl.table}>
           <thead>
             <tr>
               <th className={tbl.th}>Email</th>
               <th className={tbl.th}>Added</th>
-              <th className={tbl.th}><span className="sr-only">Actions</span></th>
+              <th className={`${tbl.th} text-right`}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {(admins ?? []).map((a) => (
-              <tr key={a.user_id}>
-                <td className={tbl.td}>{a.email} {a.user_id === user.id && <span className="text-xs text-slate-600">(you)</span>}</td>
-                <td className={tbl.td}>{formatDate(a.created_at)}</td>
+              <tr key={a.user_id} className="hover:bg-slate-50/60">
                 <td className={tbl.td}>
+                  <span className="font-medium text-slate-900">{a.email}</span>
+                  {a.user_id === user.id && <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">You</span>}
+                </td>
+                <td className={`${tbl.td} text-slate-600`}>{formatDate(a.created_at)}</td>
+                <td className={`${tbl.td} text-right`}>
                   {a.user_id !== user.id && (
-                    <form action={removeAdmin}>
-                      <input type="hidden" name="user_id" value={a.user_id} />
-                      <ConfirmSubmit message={`Remove admin access for ${a.email}?`} className="text-sm text-red-700 hover:underline">Remove</ConfirmSubmit>
-                    </form>
+                    <ConfirmAction
+                      title="Remove admin access?"
+                      description={<><strong>{a.email}</strong> will no longer be able to sign in to the admin panel.</>}
+                      confirmLabel="Remove"
+                      action={removeAdmin.bind(null, a.user_id)}
+                      trigger={
+                        <button type="button" aria-label={`Remove ${a.email}`} title="Remove" className="inline-grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700">
+                          <UserMinus className="size-4" />
+                        </button>
+                      }
+                    />
                   )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-      <div className="max-w-lg rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold mb-1">Add admin</h2>
-        <p className="text-sm text-slate-600 mb-4">Creates a login with this temporary password. Share it privately; they can change it under Account.</p>
-        <AdminForm action={addAdmin}>
-          <Field name="email" label="Email">
-            <input name="email" type="email" required autoComplete="off" className="input" />
-          </Field>
-          <Field name="password" label="Temporary password" hint="At least 8 characters.">
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
-          </Field>
-          <Field name="confirm" label="Confirm password">
-            <input name="confirm" type="password" required minLength={8} autoComplete="new-password" className="input" />
-          </Field>
-          <Submit>Add admin</Submit>
-        </AdminForm>
       </div>
     </>
   );

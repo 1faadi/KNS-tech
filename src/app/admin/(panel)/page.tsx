@@ -46,12 +46,12 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard">
-        <Link href="/admin/products/new" className="btn-primary">+ New product</Link>
+        <Link prefetch={false} href="/admin/products/new" className="btn-primary">+ New product</Link>
       </PageHeader>
       <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
         {stats.map(([label, value, href]) => (
           <li key={label}>
-            <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-300">
+            <Link prefetch={false} href={href} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-300">
               <span className="block text-2xl font-bold">{value}</span>
               <span className="text-sm text-slate-600">{label}</span>
             </Link>
@@ -75,7 +75,7 @@ export default async function Dashboard() {
               <tr key={l.id}>
                 <td className={tbl.td}>{formatDate(l.created_at)}</td>
                 <td className={tbl.td}>
-                  <Link href={`/admin/leads/${l.id}`} className="font-medium text-brand-700 hover:underline">{l.name}</Link>
+                  <Link prefetch={false} href={`/admin/leads/${l.id}`} className="font-medium text-brand-700 hover:underline">{l.name}</Link>
                 </td>
                 <td className={tbl.td}>{l.product_name ?? <em className="text-slate-600">General enquiry</em>}</td>
                 <td className={tbl.td}>{l.quantity}</td>

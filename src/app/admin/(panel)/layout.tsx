@@ -5,6 +5,9 @@ import { site } from "@/config/site";
 import { AdminMobileNav, AdminNav, UserMenu } from "@/components/admin/AdminChrome";
 import { ADMIN_NAV } from "@/components/admin/nav";
 import { Logo } from "@/components/Logo";
+import { AdminPageSkeleton } from "@/components/admin/ui";
+import { Toaster } from "@/components/ui/sonner";
+import { FlashToast } from "@/components/admin/FlashToast";
 import { requireAdmin } from "@/lib/admin";
 
 // Admin is per-request (session + live data): allowed to block on navigation.
@@ -51,8 +54,10 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       </header>
 
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <Suspense fallback={<p className="text-slate-600" aria-busy="true">Loading…</p>}>{children}</Suspense>
+        <Suspense fallback={<AdminPageSkeleton />}>{children}</Suspense>
       </main>
+      <Toaster position="top-right" richColors closeButton duration={6000} />
+      <Suspense fallback={null}><FlashToast /></Suspense>
     </div>
   );
 }

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { site } from "@/config/site";
 import { getCategories } from "@/lib/catalog";
 import { JsonLd, waLink, WhatsAppIcon } from "@/components/site-ui";
-import { Search } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { SiteNav } from "@/components/SiteNav";
+import { SearchBox } from "@/components/SearchBox";
 
 /** Public site header/footer/WhatsApp float. Used by the (site) layout and the root 404. */
 export function SiteChrome({ children }: { children: React.ReactNode }) {
@@ -56,11 +56,11 @@ export async function Header() {
           <Logo tagline className="hidden sm:inline-flex" />
           <Logo className="sm:hidden" />
         </Link>
-        <form action="/products" role="search" className="relative hidden max-w-md flex-1 md:block">
-          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-600" />
-          <input type="search" name="q" placeholder="Search laptops, switches, printers…" aria-label="Search products" maxLength={100} className="input h-10 pl-9" />
-        </form>
+        <SearchBox className="hidden max-w-md flex-1 md:block" />
         <SiteNav categories={categories.map(({ slug, name }) => ({ slug, name }))} waHref={waLink()} />
+      </div>
+      <div className="container-x pb-3 md:hidden">
+        <SearchBox placeholder="Search products…" />
       </div>
     </header>
   );

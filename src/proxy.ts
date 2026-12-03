@@ -21,7 +21,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await sb.auth.getClaims();
 
   const path = request.nextUrl.pathname;
-  if (!data?.claims && path.startsWith("/admin") && !path.startsWith("/admin/login")) {
+  if (!data?.claims && path.startsWith("/admin") && !path.startsWith("/admin/login") && !path.startsWith("/admin/forgot-password")) {
     const login = new URL("/admin/login", request.url);
     login.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(login);

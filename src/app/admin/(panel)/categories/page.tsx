@@ -1,8 +1,9 @@
+import { ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { deleteCategory } from "@/app/admin/actions";
-import { CategoryForm } from "@/components/admin/TaxonomyForms";
-import { ConfirmSubmit } from "@/components/admin/forms";
-import { Flash, PageHeader, tbl } from "@/components/admin/ui";
+import { ConfirmAction } from "@/components/admin/forms";
+import { CategoryModal } from "@/components/admin/TaxonomyForms";
+import { EmptyRow, PageHeader, tbl } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 
 // Admin is per-request (session + live data): allowed to block on navigation.
@@ -10,22 +11,22 @@ export const instant = false;
 
 export const metadata = { title: "Categories" };
 
-export default async function Categories({ searchParams }: PageProps<"/admin/categories">) {
+export default async function Categories() {
   const { sb } = await requireAdmin();
-  const [{ data }, sp] = await Promise.all([
-    sb.from("categories").select("id,slug,name,description,sort_order,products(count)").order("sort_order").order("name"),
-    searchParams,
-  ]);
-  const rows = (data ?? []) as unknown as { id: number; slug: string; name: string; description: string | null; sort_order: number; products: { count: number }[] }[];
+  const { data } = await sb
+    .from("categories")
+    .select("id,slug,name,description,intro,sort_order,products(count)")
+    .order("sort_order")
+    .order("name");
+  const rows = (data ?? []) as unknown as {
+    id: number; slug: string; name: string; description: string | null; intro: string | null; sort_order: number; products: { count: number }[];
+  }[];
 
   return (
     <>
-      <PageHeader title="Categories" />
-      <Flash sp={sp} />
-      <details className="mb-6 rounded-xl border border-slate-200 bg-white p-5" open={rows.length === 0}>
-        <summary className="cursor-pointer font-semibold">+ New category</summary>
-        <div className="pt-4"><CategoryForm /></div>
-      </details>
+      <PageHeader title="Categories">
+        <CategoryModal />
+      </PageHeader>
       <div className={tbl.wrap}>
         <table className={tbl.table}>
           <thead>
@@ -34,27 +35,52 @@ export default async function Categories({ searchParams }: PageProps<"/admin/cat
               <th className={tbl.th}>Name</th>
               <th className={tbl.th}>URL</th>
               <th className={tbl.th}>Products</th>
-              <th className={tbl.th}><span className="sr-only">Actions</span></th>
+              <th className={`${tbl.th} text-right`}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((c) => (
-              <tr key={c.id}>
-                <td className={tbl.td}>{c.sort_order}</td>
-                <td className={tbl.td}>
-                  <Link href={`/admin/categories/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link>
-                  {c.description && <div className="text-xs text-slate-600 line-clamp-1">{c.description}</div>}
-                </td>
-                <td className={tbl.td}><Link href={`/category/${c.slug}`} target="_blank" className="text-slate-600 hover:underline">/category/{c.slug}</Link></td>
-                <td className={tbl.td}><Link href={`/admin/products?category=${c.slug}`} className="hover:underline">{c.products[0]?.count ?? 0}</Link></td>
-                <td className={tbl.td}>
-                  <form action={deleteCategory}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <ConfirmSubmit message={`Delete category "${c.name}"?`} className="text-sm text-red-700 hover:underline">Delete</ConfirmSubmit>
-                  </form>
-                </td>
-              </tr>
-            ))}
+            {rows.map((c) => {
+              const n = c.products[0]?.count ?? 0;
+              return (
+                <tr key={c.id} className="hover:bg-slate-50/60">
+                  <td className={`${tbl.td} text-slate-600`}>{c.sort_order}</td>
+                  <td className={tbl.td}>
+                    <div className="font-medium text-slate-900">{c.name}</div>
+                    {c.description && <div className="line-clamp-1 text-xs text-slate-600">{c.description}</div>}
+                  </td>
+                  <td className={tbl.td}>
+                    <a href={`/category/${c.slug}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-slate-600 hover:text-brand-700 hover:underline">
+                      /category/{c.slug} <ExternalLink className="size-3" aria-hidden />
+                    </a>
+                  </td>
+                  <td className={tbl.td}>
+                    <Link prefetch={false} href={`/admin/products?category=${c.slug}`} className="text-brand-700 hover:underline">{n}</Link>
+                  </td>
+                  <td className={`${tbl.td} text-right`}>
+                    <div className="inline-flex items-center gap-1">
+                      <CategoryModal category={c} />
+                      <ConfirmAction
+                        title={`Delete “${c.name}”?`}
+                        description={
+                          n > 0 ? (
+                            <>This category still has <strong>{n} product{n === 1 ? "" : "s"}</strong>. Move or delete them first, or deleting will be refused.</>
+                          ) : (
+                            <>The category and its page will be removed. This can&apos;t be undone.</>
+                          )
+                        }
+                        action={deleteCategory.bind(null, c.id)}
+                        trigger={
+                          <button type="button" aria-label={`Delete ${c.name}`} title="Delete" className="grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700">
+                            <Trash2 className="size-4" />
+                          </button>
+                        }
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {!rows.length && <EmptyRow cols={5}>No categories yet. Create your first one.</EmptyRow>}
           </tbody>
         </table>
       </div>

@@ -76,9 +76,13 @@ export function ProductGrid({ products }: { products: Product[] }) {
 
 export function StockBadge({ inStock }: { inStock: boolean }) {
   return inStock ? (
-    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5">In stock</span>
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+      <span aria-hidden className="size-1.5 rounded-full bg-emerald-600" /> In stock
+    </span>
   ) : (
-    <span className="text-xs font-medium text-amber-700 bg-amber-50 rounded-full px-2 py-0.5">On order</span>
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 ring-1 ring-red-200">
+      <span aria-hidden className="size-1.5 rounded-full bg-red-600" /> Out of stock
+    </span>
   );
 }
 

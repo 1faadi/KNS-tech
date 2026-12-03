@@ -1,5 +1,5 @@
 import { changePassword } from "@/app/admin/actions";
-import { AdminForm, Field, Submit } from "@/components/admin/forms";
+import { AdminForm, Field, PasswordInput, Submit } from "@/components/admin/forms";
 import { PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 
@@ -18,10 +18,10 @@ export default async function Account() {
         <h2 className="font-semibold mb-3">Change password</h2>
         <AdminForm action={changePassword}>
           <Field name="password" label="New password" hint="At least 8 characters.">
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
+            <PasswordInput label="New password" name="password" minLength={8} autoComplete="new-password" />
           </Field>
           <Field name="confirm" label="Confirm new password">
-            <input name="confirm" type="password" required minLength={8} autoComplete="new-password" className="input" />
+            <PasswordInput label="Confirm new password" name="confirm" minLength={8} autoComplete="new-password" />
           </Field>
           <Submit>Update password</Submit>
         </AdminForm>

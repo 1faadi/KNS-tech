@@ -47,19 +47,24 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* KNS brand purple (from the business card, #8a4c9b = brand-600) */
+/* K&S navy + gold (from the reference design). brand = navy, gold = accent. */
 @theme {
-  --color-brand-50: #f8f3fa;
-  --color-brand-100: #f0e4f4;
-  --color-brand-200: #e1c9ea;
-  --color-brand-300: #c9a0d6;
-  --color-brand-400: #ad74bd;
-  --color-brand-500: #9a5aab;
-  --color-brand-600: #8a4c9b;
-  --color-brand-700: #733e82;
-  --color-brand-800: #5f346b;
-  --color-brand-900: #4f2d59;
-  --color-brand-950: #301636;
+  --color-brand-50: #eef3fb;
+  --color-brand-100: #d9e4f5;
+  --color-brand-200: #b6c9eb;
+  --color-brand-300: #87a5dc;
+  --color-brand-400: #567dc8;
+  --color-brand-500: #355eb0;
+  --color-brand-600: #254a94;
+  --color-brand-700: #1d3b7a;
+  --color-brand-800: #172f63;
+  --color-brand-900: #11244e;
+  --color-brand-950: #0b1838;
+  --color-gold-200: #fbe3a8;
+  --color-gold-300: #f8d47f;
+  --color-gold-400: #f5c04c;
+  --color-gold-500: #eeae2b;
+  --color-gold-600: #d4921a;
 }
 
 body {
@@ -124,6 +129,9 @@ html body[data-scroll-locked] {
 @utility btn-primary {
     @apply btn bg-brand-700 text-white hover:bg-brand-800 focus-visible:outline-brand-700;
 }
+@utility btn-gold {
+    @apply btn bg-gold-400 text-brand-950 hover:bg-gold-300 focus-visible:outline-gold-500;
+}
 @utility btn-wa {
     @apply btn bg-[#15803d] text-white hover:bg-[#166534] focus-visible:outline-[#15803d];
 }
@@ -145,18 +153,18 @@ html body[data-scroll-locked] {
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #733e82; /* brand-700, 8.6:1 on white */
+  --primary: #1d3b7a; /* brand-700, 11:1 on white */
   --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: #475569; /* slate-600, 7.5:1 */
-  --accent: #f0e4f4; /* brand-100 */
-  --accent-foreground: #4f2d59; /* brand-900 */
+  --accent: #d9e4f5; /* brand-100 */
+  --accent-foreground: #11244e; /* brand-900 */
   --destructive: oklch(0.577 0.245 27.325);
   --border: #e2e8f0;
   --input: #cbd5e1;
-  --ring: #8a4c9b;
+  --ring: #254a94;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

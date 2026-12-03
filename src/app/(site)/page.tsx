@@ -3,9 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/config/site";
 import { getBrands, getCategories, getCategoryCovers, getFeatured } from "@/lib/catalog";
-import { QuoteButton } from "@/components/QuoteButton";
+import banner from "../../../public/hero-banner.webp";
 import { SearchBox } from "@/components/SearchBox";
-import { JsonLd, ProductGrid, waLink, WhatsAppIcon } from "@/components/site-ui";
+import { JsonLd, ProductGrid } from "@/components/site-ui";
 
 const TRUST = [
   { icon: ShieldCheck, title: "Genuine products", text: "with warranty" },
@@ -23,52 +23,42 @@ const WHY = [
 
 export default async function Home() {
   const [categories, featured, covers, brands] = await Promise.all([getCategories(), getFeatured(8), getCategoryCovers(), getBrands()]);
-  const heroImages = featured.filter((p) => p.images[0]).slice(0, 4);
 
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white">
-        <div aria-hidden className="absolute inset-0 opacity-40 [background:radial-gradient(60%_60%_at_85%_30%,rgba(173,116,189,0.45),transparent)]" />
-        <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:py-20">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-200">Your trusted IT procurement partner</p>
-            <h1 className="mt-3 text-balance text-4xl font-bold tracking-tight sm:text-5xl">
-              Latest technology.
-              <span className="block text-brand-200">Best prices. Guaranteed.</span>
+      <section className="relative isolate overflow-hidden bg-brand-950 text-white">
+        <Image
+          src={banner}
+          alt=""
+          fill
+          priority
+          placeholder="blur"
+          sizes="100vw"
+          className="-z-10 object-cover object-[70%_center] opacity-45 sm:opacity-60 lg:opacity-100"
+        />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-950 via-brand-950/85 to-brand-950/10 lg:via-brand-950/60 lg:to-transparent" />
+        <div className="container-x py-14 sm:py-20 lg:py-24">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-300">Your trusted IT procurement partner</p>
+            <h1 className="mt-3 text-balance text-4xl font-extrabold tracking-tight sm:text-5xl">
+              Latest Technology.
+              <span className="block text-gold-400">Best Prices. Guaranteed.</span>
             </h1>
-            <p className="mt-4 max-w-xl text-lg text-white/85">
-              Genuine IT hardware for businesses and individuals: laptops, desktops, networking, printers, CCTV and more.
-              Get a quick quotation on WhatsApp and let us handle the rest.
+            <p className="mt-4 text-lg text-white/85">
+              We supply genuine IT hardware and technology solutions for businesses and individuals. Get a quick quotation
+              and let us handle the rest.
             </p>
-            <SearchBox className="mt-7 max-w-xl text-slate-900 [&_input]:h-12" placeholder="Search for laptops, desktops, printers, CCTV, networking…" />
-            <div className="mt-5 grid gap-3 sm:flex sm:flex-wrap">
-              <QuoteButton label="Request a quote" className="btn-wa h-11" />
-              <a href={waLink()} target="_blank" rel="noopener" className="btn h-11 border border-white/40 text-white hover:bg-white/10">
-                <WhatsAppIcon className="size-4" /> Chat on WhatsApp
-              </a>
-            </div>
+            <SearchBox withButton className="mt-7 text-slate-900 [&_input]:h-12" placeholder="Search for laptops, desktops, printers, CCTV, networking…" />
             <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {TRUST.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="flex items-center gap-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10"><Icon className="size-4" aria-hidden /></span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-gold-400/40 bg-white/5 text-gold-300"><Icon className="size-4" aria-hidden /></span>
                   <span className="text-xs leading-tight text-white/85"><span className="block font-semibold text-white">{title}</span>{text}</span>
                 </li>
               ))}
             </ul>
           </div>
-
-          {heroImages.length >= 2 && (
-            <div aria-hidden className="relative hidden lg:block">
-              <div className="grid grid-cols-2 gap-4">
-                {heroImages.map((p, i) => (
-                  <div key={p.id} className={`relative aspect-square rounded-2xl bg-white p-4 shadow-2xl shadow-black/30 ${i % 2 ? "translate-y-8" : ""}`}>
-                    <Image src={p.images[0]} alt="" fill sizes="(min-width:1024px) 22vw, 0px" priority={i < 2} className="object-contain p-5" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -103,7 +93,7 @@ export default async function Home() {
                     <span className="block font-semibold text-slate-900">{c.name}</span>
                     {c.description && <span className="mt-1 line-clamp-2 block text-xs text-slate-600">{c.description}</span>}
                   </span>
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-slate-900 text-white transition group-hover:bg-brand-700">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-950 text-white transition group-hover:bg-gold-400 group-hover:text-brand-950">
                     <ArrowRight className="size-3.5" aria-hidden />
                   </span>
                 </span>
@@ -114,7 +104,7 @@ export default async function Home() {
       </section>
 
       {/* Why choose */}
-      <section className="border-y border-slate-200 bg-white" aria-labelledby="why-h">
+      <section className="border-y border-slate-200 bg-brand-50/60" aria-labelledby="why-h">
         <div className="container-x grid gap-10 py-14 lg:grid-cols-[1fr_3fr]">
           <div>
             <h2 id="why-h" className="text-2xl font-bold sm:text-3xl">Why choose {site.company}?</h2>
@@ -128,7 +118,7 @@ export default async function Home() {
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {WHY.map(({ icon: Icon, title, text }) => (
               <li key={title} className="lg:border-l lg:border-slate-200 lg:pl-6 lg:first:border-0 lg:first:pl-0">
-                <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon className="size-5" aria-hidden /></span>
+                <span className="grid size-11 place-items-center rounded-xl bg-white text-brand-700 shadow-sm ring-1 ring-brand-100"><Icon className="size-5" aria-hidden /></span>
                 <p className="mt-3 font-semibold">{title}</p>
                 <p className="mt-1 text-sm text-slate-600">{text}</p>
               </li>

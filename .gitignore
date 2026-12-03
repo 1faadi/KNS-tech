@@ -47,3 +47,4 @@ blob-report/
 .netlify/
 supabase/.temp/
 supabase/.branches/
+design/

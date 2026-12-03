@@ -12,7 +12,7 @@ type Hit = { slug: string; name: string; image: string | null; category: string;
  * Header search with live suggestions (debounced). Enter / "See all" goes to the full
  * results page; arrow keys move through suggestions. Works as a plain GET form without JS.
  */
-export function SearchBox({ className, placeholder = "Search laptops, switches, printers…", autoFocus }: { className?: string; placeholder?: string; autoFocus?: boolean }) {
+export function SearchBox({ className, placeholder = "Search laptops, switches, printers…", autoFocus, withButton }: { className?: string; placeholder?: string; autoFocus?: boolean; withButton?: boolean }) {
   const router = useRouter();
   const listId = useId();
   const [q, setQ] = useState("");
@@ -95,9 +95,14 @@ export function SearchBox({ className, placeholder = "Search laptops, switches, 
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         maxLength={100}
         autoComplete="off"
-        className="input h-10 pl-9 pr-9"
+        className={cn("input h-10 pl-9", withButton ? "pr-28" : "pr-9")}
       />
-      {loading && <Loader2 aria-hidden className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-slate-500" />}
+      {loading && <Loader2 aria-hidden className={cn("absolute top-1/2 size-4 -translate-y-1/2 animate-spin text-slate-500", withButton ? "right-28" : "right-3")} />}
+      {withButton && (
+        <button type="submit" className="btn-gold absolute inset-y-1 right-1 px-4">
+          <Search aria-hidden className="size-4" /> Search
+        </button>
+      )}
 
       {showList && (
         <div id={listId} role="listbox" aria-label="Search suggestions" className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">

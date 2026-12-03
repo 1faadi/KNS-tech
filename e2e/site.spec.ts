@@ -23,7 +23,7 @@ test.describe("catalogue", () => {
 
     await page.goto("/products?q=zzqqxx");
     await expect(page.getByText("No products found.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Request a quote" })).toBeVisible();
+    await expect(page.locator("main").getByRole("button", { name: "Request a quote" })).toBeVisible();
   });
 
   test("LIKE wildcards in search are stripped, not match-all errors", async ({ page }) => {
@@ -94,7 +94,9 @@ test.describe("catalogue", () => {
 test.describe("search", () => {
   test("header search suggests products (brand + category + plural), Enter shows all results", async ({ page }) => {
     await page.goto("/contact");
-    const box = page.getByRole("combobox", { name: "Search products" }).filter({ visible: true }).first();
+    await page.getByRole("button", { name: "Open search" }).click();
+    const box = page.getByRole("dialog").getByRole("combobox", { name: "Search products" });
+    await expect(box).toBeFocused();
     await box.fill("dell laptops");
     const list = page.getByRole("listbox", { name: "Search suggestions" });
     await expect(list).toBeVisible();

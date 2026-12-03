@@ -39,26 +39,27 @@ export function ProductImage({ product, sizes, priority }: { product: Product; s
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
   const href = `/products/${product.slug}`;
   return (
-    <article className="group flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden hover:shadow-md hover:border-slate-300 transition">
-      <Link href={href} prefetch tabIndex={-1} aria-hidden className="relative aspect-square bg-slate-50 block">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-brand-950/5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg hover:shadow-brand-950/10">
+      <Link href={href} prefetch tabIndex={-1} aria-hidden className="relative block aspect-square bg-white">
         <ProductImage product={product} sizes="(min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" priority={priority} />
       </Link>
-      <div className="flex flex-1 flex-col p-4 gap-1">
-        {product.brand && <span className="text-xs font-medium uppercase tracking-wide text-slate-600">{product.brand.name}</span>}
-        <h3 className="font-semibold leading-snug line-clamp-2">
+      <div className="flex flex-1 flex-col gap-1 border-t border-slate-100 p-4">
+        {product.brand && <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">{product.brand.name}</span>}
+        <h3 className="line-clamp-2 font-semibold leading-snug text-slate-900">
           <Link href={href} prefetch className="hover:text-brand-700">
             {product.name}
           </Link>
         </h3>
-        {product.short_description && <p className="text-sm text-slate-600 line-clamp-2">{product.short_description}</p>}
-        <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+        {product.short_description && <p className="line-clamp-2 text-sm text-slate-600">{product.short_description}</p>}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <StockBadge inStock={product.in_stock} />
         </div>
-        <QuoteButton
-          product={{ id: product.id, name: product.name, sku: product.sku }}
-          label="Get Price"
-          className="btn-primary mt-2 w-full"
-        />
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <QuoteButton product={{ id: product.id, name: product.name, sku: product.sku }} label="Get Price" className="btn-gold h-9 px-2" />
+          <Link href={href} prefetch className="btn-outline h-9 px-2">
+            View details
+          </Link>
+        </div>
       </div>
     </article>
   );

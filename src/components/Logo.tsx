@@ -1,32 +1,29 @@
+import Image from "next/image";
 import { site } from "@/config/site";
 import { cn } from "@/lib/utils";
+import mark from "../../public/logo-mark.png";
 
 /**
- * KNS Technologies wordmark (real text: crisp at any size, readable by Google).
- *   KNS (large) + Technologies (smaller)
- *   KETHWAAL & SONS (micro)
- *   Smart IT & Seamless Procurement (optional tagline)
+ * Gold K&S monogram + wordmark (real text: crisp at any size, readable by Google).
+ *   KNS TECHNOLOGIES
+ *   Kethwaal & Sons · Smart IT & Seamless Procurement (tagline)
+ * `invert` = on the navy header/footer.
  */
 export function Logo({ tagline = false, invert = false, className = "" }: { tagline?: boolean; invert?: boolean; className?: string }) {
-  const main = invert ? "text-white" : "text-brand-700";
-  const sub = invert ? "text-white/90" : "text-slate-800";
-  const tiny = invert ? "text-white/70" : "text-slate-600";
   return (
-    <span className={cn("inline-flex flex-col leading-none select-none", className)} role="img" aria-label={`${site.name}, ${site.company}`}>
-      <span className="flex items-baseline gap-1" aria-hidden>
-        <span className={`text-[1.75rem] font-black tracking-tight ${main}`}>
-          K<span className="tracking-[-0.06em]">NS</span>
+    <span className={cn("inline-flex items-center gap-2.5 select-none", className)} role="img" aria-label={`${site.name}, ${site.company}`}>
+      <Image src={mark} alt="" width={64} height={36} priority className="h-9 w-auto" />
+      <span aria-hidden className={cn("flex flex-col leading-none border-l pl-2.5", invert ? "border-white/25" : "border-slate-300")}>
+        <span className={cn("text-[0.95rem] font-bold uppercase tracking-[0.08em]", invert ? "text-white" : "text-brand-900")}>
+          KNS Technologies
         </span>
-        <span className={`text-[1.05rem] font-semibold tracking-tight ${sub}`}>Technologies</span>
-      </span>
-      <span className={`mt-[3px] text-[0.5rem] font-medium uppercase tracking-[0.32em] ${tiny}`} aria-hidden>
-        {site.company}
-      </span>
-      {tagline && (
-        <span className={`mt-1 text-[0.65rem] font-medium ${invert ? "text-white/80" : "text-brand-600"}`} aria-hidden>
-          {site.slogan}
+        <span className={cn("mt-1 text-[0.6rem] font-medium uppercase tracking-[0.22em]", invert ? "text-gold-300" : "text-amber-800")}>
+          {site.company}
         </span>
-      )}
+        {tagline && (
+          <span className={cn("mt-1 text-[0.62rem]", invert ? "text-white/75" : "text-slate-600")}>{site.slogan}</span>
+        )}
+      </span>
     </span>
   );
 }

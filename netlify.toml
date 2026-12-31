@@ -1,0 +1,12 @@
+# One public address: send www and the old netlify.app address to the main domain (path kept).
+[[redirects]]
+  from = "https://www.kethwaaltech.com/*"
+  to = "https://kethwaaltech.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://kns-technologies.netlify.app/*"
+  to = "https://kethwaaltech.com/:splat"
+  status = 301
+  force = true

@@ -11,6 +11,7 @@
     "test:e2e": "next build && playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "admin:create": "node scripts/create-admin.mjs",
+    "admin:link": "node scripts/admin-link.mjs",
     "catalog:collect": "node scripts/catalog/collect.mjs",
     "catalog:seed": "node scripts/catalog/seed.mjs"
   },

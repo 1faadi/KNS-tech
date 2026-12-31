@@ -7,7 +7,8 @@ import { existsSync } from "node:fs";
 
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
 
-const SITE = "https://kethwaaltech.com"; // .env.local points at localhost; admins sign in on the live site
+// .env.local points at localhost; admins sign in on the live site. ADMIN_SITE overrides it (e.g. a Netlify deploy URL while DNS spreads).
+const SITE = process.env.ADMIN_SITE ?? "https://kethwaaltech.com";
 const email = process.argv[2]?.trim().toLowerCase();
 if (!/^\S+@\S+\.\S+$/.test(email ?? "")) {
   console.error("Usage: npm run admin:link -- <email>");

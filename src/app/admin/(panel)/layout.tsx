@@ -33,7 +33,7 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       {/* desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r border-slate-200 bg-white p-4 md:flex">
         <Link href="/admin" className="px-2 py-1" aria-label="Admin dashboard">
-          <Logo />
+          <Logo compact />
         </Link>
         <Suspense fallback={<NavFallback />}>
           <AdminNav />

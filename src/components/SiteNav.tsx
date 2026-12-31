@@ -61,7 +61,7 @@ export function SiteNav({ categories, waHref }: { categories: Cat[]; waHref: str
             <SheetHeader className="border-b border-slate-200 p-4">
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <SheetDescription className="sr-only">Site navigation</SheetDescription>
-              <Logo tagline />
+              <Logo compact />
             </SheetHeader>
             <nav aria-label="Mobile" className="flex flex-col px-2 pb-6">
               {[

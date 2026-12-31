@@ -51,7 +51,7 @@ export function AdminMobileNav({ email }: { email: string }) {
         <SheetHeader className="border-b border-slate-200 p-4">
           <SheetTitle className="sr-only">Admin menu</SheetTitle>
           <SheetDescription className="sr-only">Admin navigation</SheetDescription>
-          <Logo />
+          <Logo compact />
         </SheetHeader>
         <nav aria-label="Admin mobile" className="flex flex-col gap-1 px-3">
           {ADMIN_NAV.map(([href, label]) => (

@@ -52,7 +52,8 @@ export async function Header() {
     <header className="sticky top-0 z-30 border-b border-white/10 bg-brand-950 text-white shadow-lg shadow-brand-950/20">
       <div className="container-x flex min-h-[4.25rem] items-center gap-3 py-2 lg:gap-8">
         <Link href="/" className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400" aria-label={`${site.name} home`}>
-          <Logo invert />
+          <Logo invert compact className="min-[400px]:hidden" />
+          <Logo invert className="hidden min-[400px]:inline-flex" />
         </Link>
         <SiteNav categories={categories.map(({ slug, name }) => ({ slug, name }))} waHref={waLink()} />
       </div>

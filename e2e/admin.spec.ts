@@ -180,6 +180,7 @@ test("category + brand modals, product CRUD with view/delete, shows on the publi
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await page.getByLabel("Upload images").setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: png });
   await expect(page.getByRole("img", { name: "Image 2" })).toHaveAttribute("src", /\/storage\/v1\/object\/public\/product-images\/products\//);
+  uploaded.push((await page.getByRole("img", { name: "Image 2" }).getAttribute("src"))!);
   await page.getByRole("checkbox", { name: "Featured on home page" }).check();
   await page.getByRole("button", { name: "Create product" }).click();
   // saved -> back to the table

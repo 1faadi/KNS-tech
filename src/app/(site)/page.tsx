@@ -4,6 +4,7 @@ import Link from "next/link";
 import { site } from "@/config/site";
 import { getBrands, getCategories, getCategoryCovers, getFeatured } from "@/lib/catalog";
 import banner from "../../../public/hero-banner.webp";
+import { BrandGrid } from "@/components/BrandGrid";
 import { SearchBox } from "@/components/SearchBox";
 import { JsonLd, ProductGrid } from "@/components/site-ui";
 
@@ -164,18 +165,10 @@ export default async function Home() {
       {/* Brands */}
       {brands.length > 0 && (
         <section className="border-t border-slate-200 bg-white" aria-labelledby="brands-h">
-          <div className="container-x py-10">
-            <h2 id="brands-h" className="text-lg font-semibold">Our trusted brands</h2>
-            <p className="text-sm text-slate-600">Genuine products from leading global brands.</p>
-            <ul className="mt-5 flex flex-wrap gap-2">
-              {brands.map((b) => (
-                <li key={b.slug}>
-                  <Link href={`/brands/${b.slug}`} className="inline-flex h-10 items-center rounded-full border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800">
-                    {b.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <div className="container-x py-14">
+            <h2 id="brands-h" className="text-2xl font-bold sm:text-3xl">Our trusted brands</h2>
+            <p className="mt-1 text-slate-600">Genuine products from leading global brands.</p>
+            <BrandGrid brands={brands} />
           </div>
         </section>
       )}

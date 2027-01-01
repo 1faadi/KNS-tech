@@ -16,6 +16,19 @@ test.describe("catalogue", () => {
     expect(await jsonLd(page, "Organization")).toBeTruthy();
   });
 
+  test("home brand grid: logos load and link to the brand page", async ({ page }) => {
+    await page.goto("/");
+    const grid = page.getByRole("region", { name: "Our trusted brands" });
+    await grid.scrollIntoViewIfNeeded();
+    await expect(grid.getByRole("link", { name: "Dell" })).toHaveAttribute("href", "/brands/dell");
+    const logos = grid.getByRole("img");
+    expect(await logos.count()).toBeGreaterThan(15); // brands added later may have no logo file
+    for (const img of await logos.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    }
+  });
+
   test("multi-word search finds product, nonsense shows empty state", async ({ page }) => {
     await page.goto("/products?q=dell%205440");
     await expect(page.getByText(/^\d+ products? for/)).toBeVisible();

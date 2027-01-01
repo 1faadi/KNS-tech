@@ -56,7 +56,8 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <Suspense fallback={<AdminPageSkeleton />}>{children}</Suspense>
       </main>
-      <Toaster position="top-right" richColors closeButton duration={6000} />
+      {/* bottom: at the top it covered the page's "New …" button, and hovering a toast keeps it open */}
+      <Toaster position="bottom-right" richColors closeButton duration={6000} />
       <Suspense fallback={null}><FlashToast /></Suspense>
     </div>
   );

@@ -138,7 +138,10 @@ export function parseCategory(fd: FormData): Parsed<CategoryInput> {
   return { data: { name, slug, description: opt(description), intro: opt(intro), sort_order } };
 }
 
-export type BrandInput = { name: string; slug: string };
+export type BrandInput = { name: string; slug: string; logo_url: string | null };
+
+/** Only files the brand form uploaded itself: our storage, brands/ folder. */
+const LOGO_URL = /^https?:\/\/[^/]+\/storage\/v1\/object\/public\/product-images\/brands\/[\w-]+\.png$/;
 
 export function parseBrand(fd: FormData): Parsed<BrandInput> {
   const errors: FieldErrors = {};
@@ -146,8 +149,10 @@ export function parseBrand(fd: FormData): Parsed<BrandInput> {
   if (name.length < 1) errors.name = "Name is required.";
   len(errors, "name", name, 100, "Name");
   const slug = slugOf(fd, name, errors);
+  const logo_url = opt(str(fd, "logo_url"));
+  if (logo_url && !LOGO_URL.test(logo_url)) errors.logo_url = "Upload the logo file instead of linking to it.";
   if (Object.keys(errors).length) return { errors };
-  return { data: { name, slug } };
+  return { data: { name, slug, logo_url } };
 }
 
 export function parseLeadUpdate(fd: FormData): Parsed<{ status: LeadStatus; notes: string | null }> {

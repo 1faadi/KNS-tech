@@ -90,7 +90,11 @@ describe("parseCategory / parseBrand", () => {
     expect(parseCategory(fd({ name: "Net", sort_order: "1.5" })).errors).toHaveProperty("sort_order");
   });
   it("brand", () => {
-    expect(parseBrand(fd({ name: "TP-Link" })).data).toEqual({ name: "TP-Link", slug: "tp-link" });
+    expect(parseBrand(fd({ name: "TP-Link" })).data).toEqual({ name: "TP-Link", slug: "tp-link", logo_url: null });
+    const logo_url = "https://abc.supabase.co/storage/v1/object/public/product-images/brands/1b2c-600x150.png";
+    expect(parseBrand(fd({ name: "TP-Link", logo_url })).data?.logo_url).toBe(logo_url);
+    for (const bad of ["https://evil.test/x.png", "javascript:alert(1)", logo_url.replace(".png", ".svg"), logo_url + "?x"])
+      expect(parseBrand(fd({ name: "TP-Link", logo_url: bad })).errors).toHaveProperty("logo_url");
     expect(parseBrand(fd({ name: "" })).errors).toHaveProperty("name");
   });
 });

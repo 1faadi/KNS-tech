@@ -1,11 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { addAdmin, saveBrand, saveCategory } from "@/app/admin/actions";
+import { BRAND_LOGOS } from "@/config/brand-logos";
 import { AdminForm, Field, FormModal, PasswordInput, Submit } from "./forms";
+import { LogoField } from "./LogoField";
 
 type Category = { id: number; name: string; slug: string; description: string | null; intro: string | null; sort_order: number };
-type Brand = { id: number; name: string; slug: string };
+type Brand = { id: number; name: string; slug: string; logo_url: string | null };
 
 const editIcon = "grid size-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-brand-700";
 
@@ -59,6 +62,7 @@ export function CategoryModal({ category }: { category?: Category }) {
 }
 
 function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
+  const [uploading, setUploading] = useState(false);
   return (
     <AdminForm action={saveBrand} onSuccess={onDone} className="space-y-4">
       {brand && <input type="hidden" name="id" value={brand.id} />}
@@ -68,9 +72,10 @@ function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
       <Field name="slug" label="URL slug" hint="Blank = from the name">
         <input name="slug" maxLength={80} defaultValue={brand?.slug} className="input" />
       </Field>
+      <LogoField initial={brand?.logo_url ?? null} builtIn={brand && BRAND_LOGOS[brand.slug]?.src} onBusy={setUploading} />
       <div className="flex justify-end gap-2 pt-1">
         <button type="button" onClick={onDone} className="btn-outline h-10">Cancel</button>
-        <Submit className="btn-primary h-10">{brand ? "Save brand" : "Create brand"}</Submit>
+        <Submit className="btn-primary h-10" disabled={uploading}>{brand ? "Save brand" : "Create brand"}</Submit>
       </div>
     </AdminForm>
   );

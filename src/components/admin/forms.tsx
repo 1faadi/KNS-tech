@@ -103,10 +103,10 @@ export function FieldError({ name }: { name: string }) {
   return error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null;
 }
 
-export function Submit({ children, className = "btn-primary" }: { children: React.ReactNode; className?: string }) {
+export function Submit({ children, className = "btn-primary", disabled = false }: { children: React.ReactNode; className?: string; disabled?: boolean }) {
   const { pending } = use(Ctx);
   return (
-    <button type="submit" disabled={pending} className={className}>
+    <button type="submit" disabled={pending || disabled} className={className}>
       {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
       {pending ? "Saving…" : children}
     </button>

@@ -6,7 +6,7 @@ export type Category = {
   image_url: string | null;
 };
 
-export type Brand = { slug: string; name: string };
+export type Brand = { slug: string; name: string; logo_url?: string | null };
 
 export type Product = {
   id: number;

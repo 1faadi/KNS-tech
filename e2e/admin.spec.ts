@@ -14,6 +14,8 @@ const USER = { email: `e2e-user-${run}@example.test`, password: `Us3r-${run}-pas
 // Next.js renders a hidden route announcer with role=alert; ignore it.
 const alert = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
 const toast = (page: Page, text: string | RegExp) => page.locator("[data-sonner-toast]").filter({ hasText: text });
+/** Files no row points at any more by the time afterAll runs. */
+const uploaded: string[] = [];
 const sb = () => createClient(url!, service!, { auth: { persistSession: false } });
 
 test.beforeAll(async () => {
@@ -25,6 +27,14 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const db = sb();
+  // uploaded files first, while the rows still name them
+  const [{ data: ps }, { data: bs }] = await Promise.all([
+    db.from("products").select("images").like("slug", `e2e-${run}%`),
+    db.from("brands").select("logo_url").like("slug", `e2e-${run}%`),
+  ]);
+  const files = [...(ps ?? []).flatMap((p) => p.images as string[]), ...(bs ?? []).map((b) => b.logo_url as string | null), ...uploaded]
+    .flatMap((u) => u?.split("/product-images/")[1] ?? []);
+  if (files.length) await db.storage.from("product-images").remove(files);
   await db.from("products").delete().like("slug", `e2e-${run}%`);
   await db.from("categories").delete().like("slug", `e2e-${run}%`);
   await db.from("brands").delete().like("slug", `e2e-${run}%`);
@@ -220,6 +230,48 @@ test("category + brand modals, product CRUD with view/delete, shows on the publi
   await confirm(page);
   await expect(toast(page, "Category deleted.")).toBeVisible();
   await expect(page.getByRole("row", { name: new RegExp(`E2E ${run} Servers`) })).toHaveCount(0);
+});
+
+test("brand logo: upload, white logo refused, shows on home page and table, remove", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  const name = `E2E ${run} Logo Co`;
+  const svg = (ink: string) => ({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect x="100" y="175" width="200" height="50" fill="${ink}"/></svg>`) });
+
+  await page.goto("/admin/brands");
+  await page.getByRole("button", { name: "New brand" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Name", { exact: true }).fill(name);
+  await dlg.getByLabel("URL slug").fill(`e2e-${run}-logo`);
+  await dlg.getByLabel("Upload logo").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
+  await expect(dlg.getByText("Use SVG, PNG, JPG, WebP or AVIF.")).toBeVisible();
+  await dlg.getByLabel("Upload logo").setInputFiles(svg("#fff"));
+  await expect(dlg.getByText("This logo is white")).toBeVisible();
+  await dlg.getByLabel("Upload logo").setInputFiles(svg("#c00"));
+  const preview = dlg.getByRole("img", { name: "Logo preview" });
+  await expect(preview).toHaveAttribute("src", /\/product-images\/brands\/[\w-]+-800x200\.png$/); // margins trimmed: 200x50 -> 4:1
+  const src = (await preview.getAttribute("src"))!;
+  uploaded.push(src);
+  await dlg.getByRole("button", { name: "Create brand" }).click();
+  await expect(toast(page, "Brand created.")).toBeVisible();
+  const row = page.getByRole("row", { name: new RegExp(name) });
+  await expect(row.locator("img")).toHaveAttribute("src", src);
+
+  await page.goto("/");
+  const logo = page.getByRole("region", { name: "Our trusted brands" }).getByRole("img", { name });
+  await logo.scrollIntoViewIfNeeded();
+  await expect(logo).toHaveAttribute("src", src);
+  await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(800);
+
+  // remove -> back to the name
+  await page.goto("/admin/brands");
+  await row.getByRole("button", { name: `Edit ${name}` }).click();
+  await dlg.getByRole("button", { name: "Remove logo" }).click();
+  await dlg.getByRole("button", { name: "Save brand" }).click();
+  await expect(toast(page, "Brand updated.")).toBeVisible();
+  await expect(row.getByText("None", { exact: true })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Our trusted brands" }).getByRole("link", { name })).toHaveText(name);
 });
 
 test("lead: status persists, notes shown, delete returns to the table, CSV export", async ({ page }) => {

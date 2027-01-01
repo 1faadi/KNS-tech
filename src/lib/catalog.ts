@@ -41,7 +41,7 @@ export async function getBrands(): Promise<Brand[]> {
   cacheLife("hours");
   cacheTag("catalog");
   if (!db) return sampleBrands;
-  const { data, error } = await db.from("brands").select("slug,name").order("name");
+  const { data, error } = await db.from("brands").select("slug,name,logo_url").order("name");
   if (error) fail("brands", error);
   return data;
 }

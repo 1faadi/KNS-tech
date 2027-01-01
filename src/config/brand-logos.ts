@@ -1,4 +1,4 @@
-/** Logo files in public/brands, by brand slug. New brand: add the file there and a line here (aspect = width / height). */
+/** Logos shipped with the site (public/brands), by brand slug. New or replaced logos are uploaded in Admin > Brands and win over these. */
 export const BRAND_LOGOS: Record<string, { src: string; aspect: number }> = {
   acer: { src: "/brands/acer.svg", aspect: 4.153 },
   aoc: { src: "/brands/aoc.svg", aspect: 3.019 },
